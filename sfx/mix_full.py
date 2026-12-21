@@ -1,0 +1,185 @@
+"""Mixagem do vídeo completo (FullTest, 63s) com os SFX do ElevenLabs em sfx/eleven/.
+Cenas: S1 0 | S2 6 | S3 14 | S4 22 | Dinheiro 28 (usa sfx/dinheiro_eleven_raw.wav) | S6 44 | S7 50 | S8 56
+Mapa: 01 trilha | 02 moeda girando | 03 moeda caindo | 04 tilintar | 05 moedas espalhando | 06 sub boom
+      07 riser | 08 pop | 09 tape stop | 10 tick | 11 swell | 12 whoosh
+"""
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import butter, sosfilt, resample
+
+SR = 44100
+DUR = 63.0
+N = int(SR * DUR)
+out = np.zeros((N, 2))
+
+
+def load(path):
+    sr, x = wavfile.read(path)
+    x = x.astype(np.float64) / 32768.0
+    if x.ndim == 1:
+        x = np.stack([x, x], axis=1)
+    return x / (np.max(np.abs(x)) + 1e-9)
+
+
+S = {k: load(f"sfx/eleven/{k:02d}.wav") for k in range(1, 13)}
+rng = np.random.default_rng(5)
+
+
+def pitch(x, semis):
+    if semis == 0:
+        return x
+    r = 2 ** (semis / 12)
+    return resample(x, max(8, int(len(x) / r)), axis=0)
+
+
+def place(t0, x, gain=1.0, pan=0.0, semis=0, cut=None):
+    x = pitch(x, semis).copy()
+    if cut:
+        n = int(cut * SR)
+        if len(x) > n:
+            x = x[:n] * np.linspace(1, 0, n)[:, None] ** 0.5
+    x[:, 0] *= np.sqrt(1 - pan)
+    x[:, 1] *= np.sqrt(1 + pan)
+    i0 = int(t0 * SR)
+    i1 = min(N, i0 + len(x))
+    if i1 > i0:
+        out[i0:i1] += gain * x[: i1 - i0]
+
+
+WH, POP, TICK, BOOM, RISE, SWELL = S[12], S[8], S[10], S[6], S[7], S[11]
+
+
+def typing(t0, n, step, gain=0.12):
+    for i in range(n):
+        place(t0 + i * step + rng.uniform(-0.008, 0.008), TICK, gain, pan=rng.uniform(-0.2, 0.2), semis=int(rng.integers(-2, 3)))
+
+
+# ---------- trilha de fundo em loop (cross-fade), fora da cena Dinheiro, que já tem a sua
+bed = np.zeros((N, 2))
+L = len(S[1])
+xf = int(0.8 * SR)
+pos = 0
+while pos < N:
+    seg = S[1].copy()
+    seg[:xf] *= np.linspace(0, 1, xf)[:, None]
+    seg[-xf:] *= np.linspace(1, 0, xf)[:, None]
+    i1 = min(N, pos + L)
+    bed[pos:i1] += seg[: i1 - pos]
+    pos += L - xf
+t = np.arange(N) / SR
+mute = np.clip((t - 27.6) / 0.4, 0, 1) * (1 - np.clip((t - 43.8) / 0.6, 0, 1))
+bed *= (1 - mute)[:, None] * np.minimum(1, t / 0.8)[:, None]
+fade_end = np.clip((63.0 - t) / 1.2, 0, 1)
+out += 0.3 * bed * fade_end[:, None]
+
+# ---------- S1 (0–6)
+place(0.05, WH, 0.35, semis=-3)
+place(0.15, WH, 0.25)
+place(0.6, POP, 0.25)
+place(2.25, RISE, 0.6)
+place(2.98, BOOM, 0.7)
+place(3.05, WH, 0.35, semis=-2)
+for tt, sm in ((3.5, 0), (4.4, -2)):
+    place(tt, POP, 0.25, semis=sm)
+place(3.9, TICK, 0.3)
+place(4.35, POP, 0.3, semis=-6)
+place(4.95, RISE, 0.55)
+place(5.85, BOOM, 0.65, semis=-2)
+
+# ---------- S2 (6–14)
+o = 6
+place(o + 0.05, POP, 0.35, semis=-4)
+place(o + 0.25, WH, 0.3, semis=2)
+typing(o + 0.75, 26, 0.055)
+place(o + 2.6, WH, 0.4, semis=-3)
+for i in range(8):
+    place(o + 3.35 + i * 0.07, TICK, 0.1, semis=i)
+place(o + 3.1, POP, 0.25)
+place(o + 4.8, WH, 0.4, semis=-4)
+place(o + 5.05, BOOM, 0.4, semis=4)
+place(o + 5.9, WH, 0.3, semis=3)
+place(o + 6.3, WH, 0.22, semis=6, cut=0.5)
+place(o + 7.3, WH, 0.3, semis=-2)
+
+# ---------- S3 (14–22)
+o = 14
+place(o + 0.15, WH, 0.3)
+for i, tt in enumerate((1.6, 1.9, 2.2)):
+    place(o + tt, POP, 0.35, semis=i * 2)
+place(o + 3.3, WH, 0.25, semis=-2)
+place(o + 3.5, WH, 0.25, semis=2)
+for tt in (4.0, 4.55, 5.1):
+    place(o + tt, TICK, 0.3)
+    place(o + tt, WH, 0.15, semis=4, cut=0.4)
+place(o + 5.6, WH, 0.22, semis=6, cut=0.5)
+place(o + 6.15, POP, 0.35, semis=3)
+place(o + 6.45, SWELL, 0.6)
+place(o + 7.2, BOOM, 0.4, semis=3)
+
+# ---------- S4 (22–28)
+o = 22
+place(o + 0.1, WH, 0.3)
+place(o + 0.7, POP, 0.3, semis=-2)
+place(o + 1.3, WH, 0.15, semis=4, cut=0.5)
+place(o + 2.05, TICK, 0.4, semis=-3)
+for i in range(12):
+    place(o + 2.15 + i * 0.12, TICK, 0.09, semis=i)
+place(o + 3.62, TICK, 0.35, semis=-3)
+place(o + 4.0, WH, 0.3, semis=-2)
+place(o + 4.55, WH, 0.35, semis=-6)
+place(o + 5.25, BOOM, 0.55)
+
+# ---------- Dinheiro (28–44): mixagem já pronta da cena, com trilha própria
+place(28.0, load("sfx/dinheiro_eleven_raw.wav"), 0.95)
+
+# ---------- S6 (44–50)
+o = 44
+place(o + 0.0, WH, 0.25, semis=-2)
+place(o + 0.3, WH, 0.35, semis=-5)
+place(o + 1.1, S[3], 0.6, semis=-8)
+place(o + 1.12, BOOM, 0.5, semis=2)
+place(o + 1.4, POP, 0.25)
+place(o + 1.8, POP, 0.2, semis=-3)
+place(o + 3.75, TICK, 0.5, semis=-6)
+place(o + 3.76, POP, 0.3, semis=-8)
+place(o + 4.4, RISE, 0.55)
+place(o + 5.4, BOOM, 0.65, semis=-2)
+
+# ---------- S7 (50–56)
+o = 50
+place(o + 0.0, WH, 0.35, semis=-4)
+place(o + 0.3, S[2], 0.25, semis=-9)
+place(o + 0.7, POP, 0.22)
+place(o + 0.9, POP, 0.25, semis=2)
+place(o + 2.4, S[2], 0.15, semis=-9)
+place(o + 4.2, WH, 0.25, semis=-2)
+place(o + 4.4, RISE, 0.5)
+place(o + 5.0, SWELL, 0.55)
+
+# ---------- S8 (56–63)
+o = 56
+place(o + 0.15, WH, 0.3)
+place(o + 0.6, WH, 0.25, semis=3)
+place(o + 1.9, RISE, 0.4, cut=0.65)
+place(o + 2.5, POP, 0.45, semis=4)
+place(o + 2.55, SWELL, 0.25, cut=0.5)
+place(o + 2.7, POP, 0.25)
+place(o + 3.9, WH, 0.3, semis=-2)
+place(o + 4.1, POP, 0.25, semis=-2)
+place(o + 4.55, TICK, 0.4, semis=-3)
+typing(o + 4.65, 6, 0.07, 0.16)
+place(o + 5.28, TICK, 0.45, semis=-3)
+place(o + 5.32, WH, 0.3, semis=5)
+place(o + 5.45, POP, 0.4, semis=3)
+place(o + 5.6, POP, 0.3, semis=7)
+place(o + 6.15, WH, 0.3, semis=-3)
+place(o + 6.45, WH, 0.4, semis=-7)
+place(o + 6.9, BOOM, 0.6)
+
+# ---------- master
+sos = butter(2, 10000, btype="lowpass", fs=SR, output="sos")
+out = np.stack([sosfilt(sos, out[:, 0]), sosfilt(sos, out[:, 1])], axis=1)
+out = np.tanh(out * 1.2) / 1.2
+out = out / np.max(np.abs(out)) * 0.9
+wavfile.write("sfx/full_raw.wav", SR, (out * 32767).astype(np.int16))
+print("ok")
