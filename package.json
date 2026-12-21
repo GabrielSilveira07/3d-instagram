@@ -6,6 +6,7 @@
     "render": "remotion render src/index.ts MorphTeste out/morph-teste.mp4 --browser-executable=/usr/bin/google-chrome"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
     "@react-three/fiber": "^9.2.0",
     "@react-three/postprocessing": "^3.2.2",
     "@remotion/cli": "^4.0.551",
