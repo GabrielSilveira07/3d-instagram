@@ -11,19 +11,20 @@ export const Wave: React.FC<{
   glow: number;
 }> = ({ t, amp, widthK, color, playhead, glow }) => {
   if (amp < 0.005 && glow < 0.005 && playhead < 0.005) return null;
-  const n = 170;
-  const step = 6;
+  const n = 216;
+  const step = 5;
   const cx = W / 2;
   const cy = H / 2;
   const wk = Math.max(widthK, 0.03);
   const bars = [];
   for (let i = 0; i < n; i++) {
     const xr = (i - (n - 1) / 2) * step * wk;
-    const env = Math.exp(-Math.pow(xr / (240 * wk), 2)) * 0.85 + 0.15;
+    const xs = xr / wk;
+    const env = 0.1 + 0.9 * Math.exp(-Math.pow((xs + 110) / 70, 2)) + 0.45 * Math.exp(-Math.pow((xs - 170) / 120, 2)) + 0.2 * Math.exp(-Math.pow((xs + 330) / 90, 2));
     const h =
       Math.abs(Math.sin(i * 0.37 + t * 5.1) * 0.6 + Math.sin(i * 1.31 - t * 3.3) * 0.3 + Math.sin(i * 2.7 + t * 8) * 0.15);
-    const hp = amp * 380 * env * h + 2 * amp;
-    bars.push(<rect key={i} x={cx + xr - 1.5} y={cy - hp / 2} width={3} height={hp} rx={1.5} fill={color} />);
+    const hp = amp * 420 * Math.min(env, 1.1) * h + 2 * amp;
+    bars.push(<rect key={i} x={cx + xr - 1.1} y={cy - hp / 2} width={2.2} height={hp} rx={1.1} fill={color} />);
   }
   return (
     <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
@@ -36,9 +37,9 @@ export const Wave: React.FC<{
       </defs>
       <g opacity={Math.min(1, amp * 3)}>{bars}</g>
       <g opacity={playhead} stroke={color} fill={color}>
-        <line x1={cx} y1={cy - 230} x2={cx} y2={cy + 230} strokeWidth={2} />
-        <circle cx={cx} cy={cy - 230} r={6} />
-        <circle cx={cx} cy={cy + 230} r={6} />
+        <line x1={cx - 110 * wk} y1={cy - 260} x2={cx - 110 * wk} y2={cy + 260} strokeWidth={2} />
+        <circle cx={cx - 110 * wk} cy={cy - 260} r={7} />
+        <circle cx={cx - 110 * wk} cy={cy + 260} r={7} />
       </g>
       {glow > 0.005 && <circle cx={cx} cy={cy} r={40 + 160 * glow} fill="url(#glow)" opacity={glow} />}
     </svg>

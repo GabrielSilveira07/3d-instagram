@@ -4,13 +4,15 @@ import { ThreeCanvas } from "@remotion/three";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
+import "@fontsource/inter/900.css";
 import { camZAt, EI, EIO, EO, FPS, H, lerp, lightAt, pxPerUnit, ramp, W } from "./anim";
 import { Scene, speakerRadiusPx } from "./Scene";
 import { Txt } from "./Txt";
 import { Wave } from "./Wave";
 
-const WORD_SIZE = 150;
-const WORD_TOP = 820;
+const WORD_SIZE = 180;
+const WORD_TOP = 680;
+const SHIFT = 190; // camada 3D e overlays sobem para o terço superior
 
 function useFonts() {
   const [handle] = useState(() => delayRender("fontes"));
@@ -18,6 +20,7 @@ function useFonts() {
   useEffect(() => {
     Promise.all([
       document.fonts.load("800 150px Inter"),
+      document.fonts.load("900 150px Inter"),
       document.fonts.load("700 40px Inter"),
       document.fonts.load("500 40px Inter"),
     ]).then(() => {
@@ -30,8 +33,8 @@ function useFonts() {
 
 function measure(text: string, size: number) {
   const g = document.createElement("canvas").getContext("2d")!;
-  g.font = `800 ${size}px Inter`;
-  return g.measureText(text).width - size * 0.035 * [...text].length;
+  g.font = `900 ${size}px Inter`;
+  return g.measureText(text).width - size * 0.045 * [...text].length;
 }
 
 export const Dinheiro: React.FC = () => {
@@ -56,7 +59,7 @@ export const Dinheiro: React.FC = () => {
   const shift = lerp(0, W / 2 - oCenter0, ramp(t, 0.95, 1.45, EIO));
   const oCx = oCenter0 + shift;
   const oCy = WORD_TOP + WORD_SIZE * 0.6;
-  const o = { x: (oCx - W / 2) / ppu, y: (H / 2 - oCy) / ppu, r: (widths.wo * 0.48) / ppu };
+  const o = { x: (oCx - W / 2) / ppu, y: (H / 2 - (oCy + SHIFT)) / ppu, r: (widths.wo * 0.48) / ppu };
 
   const word = [..."dinheir"];
   const oIn = ramp(t, 0.1 + 7 * 0.035, 0.1 + 7 * 0.035 + 0.5, EO);
@@ -82,9 +85,9 @@ export const Dinheiro: React.FC = () => {
   const pk = ramp(t, 14.15, 14.5, EO);
   const bk = ramp(t, 14.7, 15.1, EIO);
   const pauseOp = pk * (1 - ramp(t, 15.55, 15.9));
-  const barX = lerp(34, 250, bk);
-  const barH = lerp(150, 120, bk) * pk;
-  const barWd = lerp(32, 10, bk);
+  const barX = lerp(50, 330, bk);
+  const barH = lerp(260, 200, bk) * pk;
+  const barWd = lerp(58, 14, bk);
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", fontFamily: "Inter" }}>
@@ -97,6 +100,7 @@ export const Dinheiro: React.FC = () => {
         }}
       />
 
+      <div style={{ position: "absolute", left: 0, top: -SHIFT, width: W, height: H }}>
       {/* 3D */}
       <div style={{ position: "absolute", inset: 0, filter: canvasBlur > 0.1 ? `blur(${canvasBlur}px)` : undefined }}>
         <ThreeCanvas width={W} height={H} gl={{ alpha: true, antialias: true }}>
@@ -129,7 +133,7 @@ export const Dinheiro: React.FC = () => {
               top: H / 2 - barH / 2,
               width: barWd,
               height: barH,
-              borderRadius: 8,
+              borderRadius: 12,
               background: "#141414",
               opacity: pauseOp,
             }}
@@ -152,10 +156,12 @@ export const Dinheiro: React.FC = () => {
         />
       )}
 
+      </div>
+
       {/* "dinheiro" */}
       {t < 1.5 && (
         <div style={{ position: "absolute", top: WORD_TOP, left: 0, width: W, height: WORD_SIZE }}>
-          <div style={{ position: "absolute", left: left0 + shift, top: 0, display: "flex", fontWeight: 800, fontSize: WORD_SIZE, letterSpacing: -WORD_SIZE * 0.035, lineHeight: 1, color: "#f5f5f5" }}>
+          <div style={{ position: "absolute", left: left0 + shift, top: 0, display: "flex", fontWeight: 900, fontSize: WORD_SIZE, letterSpacing: -WORD_SIZE * 0.045, lineHeight: 1, color: "#f5f5f5" }}>
             {word.map((c, i) => {
               const kin = ramp(t, 0.1 + i * 0.035, 0.1 + i * 0.035 + 0.5, EO);
               const j = word.length - 1 - i;
@@ -189,29 +195,29 @@ export const Dinheiro: React.FC = () => {
       )}
 
       {/* textos */}
-      <Txt t={t} text="O caminho" tin={3.6} tout={4.85} size={84} y={440} color={fg} />
-      <Txt t={t} text="do dinheiro" tin={3.78} tout={4.85} size={54} weight={500} y={540} color={fg} />
-      <Txt t={t} text="Entrou" tin={4.95} tout={5.9} size={46} weight={500} y={440} color={fg} />
-      <Txt t={t} text="R$ 100 mil" tin={5.05} tout={5.9} size={96} y={500} color={fg} />
-      <Txt t={t} text="Pra onde foi?" tin={6.0} tout={6.85} size={84} y={440} color={fg} />
-      <Txt t={t} text="← Custos          Taxas →" tin={6.15} tout={6.85} size={36} weight={500} y={545} color={fg} stagger={0.012} />
-      <Txt t={t} text="Sobrou" tin={7.15} tout={8.05} size={120} y={500} color={fg} />
-      <Txt t={t} text="Efeitos" tin={9.0} tout={10.05} size={46} weight={500} y={1330} color={fg} />
-      <Txt t={t} text="sonoros" tin={9.12} tout={10.05} size={110} y={1385} color={fg} />
-      <Txt t={t} text="Chamar" tin={10.95} tout={12.35} size={46} weight={500} y={1230} color={fg} />
-      <Txt t={t} text="atenção" tin={11.1} tout={12.35} size={110} y={1285} color={fg} />
-      <Txt t={t} text="Mudança" tin={13.15} tout={13.95} size={110} y={600} color={fg} />
-      <Txt t={t} text="importante" tin={13.3} tout={13.95} size={46} weight={500} y={725} color={fg} />
-      <Txt t={t} text="Pausa" tin={14.2} tout={14.7} size={64} y={1080} color={fg} />
-      <Txt t={t} text="Resultado" tin={15.05} size={50} weight={500} y={835} color={fg} />
+      <Txt t={t} text="O caminho" tin={3.6} tout={4.85} size={118} y={330} color={fg} />
+      <Txt t={t} text="do dinheiro" tin={3.78} tout={4.85} size={64} weight={500} y={465} color={fg} />
+      <Txt t={t} text="Entrou" tin={4.95} tout={5.9} size={64} weight={500} y={330} color={fg} />
+      <Txt t={t} text="R$ 100 mil" tin={5.05} tout={5.9} size={136} y={410} color={fg} />
+      <Txt t={t} text="Pra onde foi?" tin={6.0} tout={6.85} size={118} y={330} color={fg} />
+      <Txt t={t} text="← Custos          Taxas →" tin={6.15} tout={6.85} size={50} weight={500} y={480} color={fg} stagger={0.012} />
+      <Txt t={t} text="Sobrou" tin={7.15} tout={8.05} size={170} y={330} color={fg} />
+      <Txt t={t} text="Efeitos" tin={9.0} tout={10.05} size={64} weight={500} y={1270} color={fg} />
+      <Txt t={t} text="sonoros" tin={9.12} tout={10.05} size={150} y={1350} color={fg} />
+      <Txt t={t} text="Chamar" tin={10.95} tout={12.35} size={64} weight={500} y={1100} color={fg} />
+      <Txt t={t} text="atenção" tin={11.1} tout={12.35} size={150} y={1180} color={fg} />
+      <Txt t={t} text="Mudança" tin={13.15} tout={13.95} size={150} y={330} color={fg} />
+      <Txt t={t} text="importante" tin={13.3} tout={13.95} size={64} weight={500} y={490} color={fg} />
+      <Txt t={t} text="Pausa" tin={14.2} tout={14.7} size={96} y={940} color={fg} />
+      <Txt t={t} text="Resultado" tin={15.05} size={66} weight={500} y={630} color={fg} />
 
       {/* R$ •••• */}
       {t > 15.1 && (
-        <div style={{ position: "absolute", top: 905, left: 0, width: W, display: "flex", justifyContent: "center", alignItems: "center", gap: 22 }}>
+        <div style={{ position: "absolute", top: 715, left: 0, width: W, display: "flex", justifyContent: "center", alignItems: "center", gap: 26 }}>
           {(() => {
             const k = ramp(t, 15.15, 15.6, EO);
             return (
-              <span style={{ fontWeight: 800, fontSize: 110, letterSpacing: -4, lineHeight: 1, color: fg, opacity: k, transform: `translateY(${(1 - k) * 40}px)`, filter: `blur(${(1 - k) * 9}px)` }}>
+              <span style={{ fontWeight: 900, fontSize: 150, letterSpacing: -7, lineHeight: 1, color: fg, opacity: k, transform: `translateY(${(1 - k) * 40}px)`, filter: `blur(${(1 - k) * 9}px)` }}>
                 R$
               </span>
             );
@@ -220,7 +226,7 @@ export const Dinheiro: React.FC = () => {
             const k = ramp(t, 15.3 + i * 0.06, 15.6 + i * 0.06, EO);
             const bounce = t > 15.6 ? Math.max(0, Math.sin((t - 15.6) * 7 - i * 0.7)) * 16 : 0;
             return (
-              <div key={i} style={{ width: 30, height: 30, borderRadius: 15, background: fg, opacity: k, transform: `translateY(${(1 - k) * 30 - bounce + 22}px) scale(${k})` }} />
+              <div key={i} style={{ width: 38, height: 38, borderRadius: 19, background: fg, opacity: k, transform: `translateY(${(1 - k) * 30 - bounce + 22}px) scale(${k})` }} />
             );
           })}
         </div>

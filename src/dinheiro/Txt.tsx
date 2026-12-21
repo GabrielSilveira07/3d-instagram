@@ -12,7 +12,7 @@ export const Txt: React.FC<{
   y: number;
   color: string;
   stagger?: number;
-}> = ({ text, t, tin, tout, size, weight = 800, y, color, stagger = 0.028 }) => {
+}> = ({ text, t, tin, tout, size, weight = 900, y, color, stagger = 0.028 }) => {
   if (t < tin - 0.05) return null;
   if (tout !== undefined && t > tout + 0.6) return null;
   const chars = [...text];
@@ -23,7 +23,7 @@ export const Txt: React.FC<{
           fontFamily: "Inter",
           fontWeight: weight,
           fontSize: size,
-          letterSpacing: -size * 0.035,
+          letterSpacing: -size * (weight >= 800 ? 0.045 : 0.02),
           lineHeight: 1,
           color,
           whiteSpace: "pre",

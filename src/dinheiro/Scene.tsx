@@ -7,9 +7,9 @@ import { camZAt, EI, EIO, EO, FOV, lerp, lightAt, ramp, rnd } from "./anim";
 import { makeCoinMaterials } from "./coinMaterials";
 import { Speaker } from "./Speaker";
 
-const N = 12; // 0 = moeda principal
+const N = 16; // 0 = moeda principal
 const FLOOR = -0.9;
-const SC = 0.4; // escala da moeda na pilha
+const SC = 0.55; // escala da moeda na pilha
 const THK = 0.14; // espessura base
 const PI = Math.PI;
 
@@ -22,7 +22,7 @@ function heroState(t: number, o: { x: number; y: number; r: number }): CS {
   st.op = ramp(t, 1.25, 1.4, EO);
   st.x = lerp(o.x, 0, ramp(t, 1.3, 1.8, EIO));
   st.y = lerp(o.y, 0.15, ramp(t, 1.3, 1.9, EIO));
-  st.s = lerp(o.r, 0.85, ramp(t, 1.3, 2.1, EO));
+  st.s = lerp(o.r, 1.0, ramp(t, 1.3, 2.1, EO));
   st.ry = ramp(t, 1.3, 2.7, EO) * PI * 2 + 0.12 * Math.sin(t * 1.7);
   // deita e cai no chão
   const kc = ramp(t, 2.6, 3.3, EIO);
@@ -34,7 +34,7 @@ function heroState(t: number, o: { x: number; y: number; r: number }): CS {
   const kf = ramp(t, 7.0, 7.6, EIO);
   st.rx = lerp(st.rx, PI / 2, kf);
   st.y = lerp(st.y, -0.15, kf);
-  st.s = lerp(st.s, 0.34, kf);
+  st.s = lerp(st.s, 0.48, kf);
   st.ry += ramp(t, 7.0, 8.6, EO) * PI * 4;
   // cresce e some enquanto o alto-falante entra
   const km = ramp(t, 8.25, 8.7, EI);
@@ -44,31 +44,31 @@ function heroState(t: number, o: { x: number; y: number; r: number }): CS {
   return st;
 }
 
-export const landTime = (i: number) => 3.45 + (i - 1) * 0.13 + 0.42;
+export const landTime = (i: number) => 3.45 + (i - 1) * 0.095 + 0.42;
 
 // Moedas que chovem, empilham e explodem para os lados
 function coinState(i: number, t: number): CS {
-  const ts = 3.45 + (i - 1) * 0.13;
+  const ts = 3.45 + (i - 1) * 0.095;
   const st: CS = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: SC, vis: t >= ts, op: 1 };
   if (!st.vis) return st;
   const side = i % 2 ? 1 : -1;
   const yl = FLOOR + i * THK * SC * 1.02;
   const u = Math.min(1, (t - ts) / 0.42);
-  const y0 = 1.3 + rnd(i, 1) * 0.6;
+  const y0 = yl + 0.7 + rnd(i, 1) * 0.5;
   st.y = y0 - (y0 - yl) * u * u;
-  st.x = (1 - u) * side * (1.4 + rnd(i, 2) * 0.8) + (rnd(i, 3) - 0.5) * 0.05;
-  st.z = (1 - u) * (rnd(i, 4) - 0.5) * 0.6;
+  st.x = (1 - u) * side * (1.8 + rnd(i, 2) * 0.6) + (rnd(i, 3) - 0.5) * 0.05;
+  st.z = (1 - u) * (rnd(i, 4) - 0.8) * 0.5;
   st.rx = (1 - u) * rnd(i, 5) * 2.5;
   st.rz = (1 - u) * (rnd(i, 6) - 0.5) * 2;
   st.ry = rnd(i, 7) * 6.28 + (1 - u) * 3;
   const d = t - ts - 0.42;
   if (d > 0 && d < 0.16) st.y += 0.05 * Math.sin((PI * d) / 0.16);
-  const te = 6.2 + (i % 6) * 0.025;
+  const te = 6.2 + (i % 8) * 0.02;
   if (t > te) {
     const e = t - te;
-    st.x += side * (2.0 + rnd(i, 8) * 1.6) * e;
-    st.y += (2.2 + rnd(i, 9) * 2.2) * e - 4.9 * e * e;
-    st.z += (rnd(i, 10) - 0.3) * 2 * e;
+    st.x += side * (3.0 + rnd(i, 8) * 1.8) * e;
+    st.y += (0.8 + rnd(i, 9) * 1.4) * e - 4.9 * e * e;
+    st.z += (rnd(i, 10) - 0.8) * 1.2 * e;
     st.rx += e * (4 + rnd(i, 11) * 5);
     st.rz += e * side * 3;
     if (e > 1.3) st.vis = false;
@@ -154,7 +154,7 @@ export const Scene: React.FC<{ t: number; o: { x: number; y: number; r: number }
 
       <Speaker
         op={spOp}
-        scale={lerp(0.45, 0.75, kin) * (1 + kz * 7)}
+        scale={lerp(0.55, 0.9, kin) * (1 + kz * 7)}
         rx={0.1 * Math.sin(t * 1.1)}
         ry={0.22 * Math.sin(t * 1.4)}
         pulse={pulse}
@@ -170,5 +170,5 @@ export const Scene: React.FC<{ t: number; o: { x: number; y: number; r: number }
 
 export const speakerRadiusPx = (t: number, ppu: number) => {
   const kin = ramp(t, 8.3, 8.8, EO);
-  return 1.34 * lerp(0.45, 0.75, kin) * ppu;
+  return 1.34 * lerp(0.55, 0.9, kin) * ppu;
 };

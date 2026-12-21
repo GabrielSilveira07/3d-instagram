@@ -31,15 +31,15 @@ export const Speaker: React.FC<{ op: number; scale: number; rx: number; ry: numb
         {mat("#161616", 0.5, 0.45)}
       </mesh>
       <mesh position={[0, 0, 0.02]}>
-        <torusGeometry args={[1.2, 0.075, 24, 128]} />
-        {mat("#9a9a9a", 1, 0.3)}
+        <torusGeometry args={[1.2, 0.05, 24, 128]} />
+        {mat("#4a4a4a", 1, 0.35)}
       </mesh>
       {Array.from({ length: 8 }, (_, i) => {
         const a = (i / 8) * Math.PI * 2;
         return (
           <mesh key={i} position={[Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0.09]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.045, 0.045, 0.03, 20]} />
-            {mat("#d0d0d0", 1, 0.25)}
+            <cylinderGeometry args={[0.03, 0.03, 0.02, 20]} />
+            {mat("#6a6a6a", 1, 0.3)}
           </mesh>
         );
       })}

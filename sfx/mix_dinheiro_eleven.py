@@ -61,8 +61,8 @@ place(1.3, S[2], 0.5)
 place(2.6, W, 0.35, semis=-2)
 place(3.22, S[3], 0.7)
 # moedas empilham
-for i in range(1, 12):
-    tl = 3.45 + (i - 1) * 0.13 + 0.42
+for i in range(1, 16):
+    tl = 3.45 + (i - 1) * 0.095 + 0.42
     side = 1 if i % 2 else -1
     place(tl - 0.03, S[4], 0.38, pan=side * 0.2, semis=((i * 5) % 5) - 2)
 # títulos
