@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, Easing, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
+import { CameraMotionBlur } from "@remotion/motion-blur";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
@@ -36,6 +37,36 @@ function measure(text: string, size: number) {
   g.font = `900 ${size}px Inter`;
   return g.measureText(text).width - size * 0.045 * [...text].length;
 }
+
+// O canvas lê o próprio quadro: assim o desfoque de movimento consegue amostrar instantes intermediários
+const Canvas3D: React.FC<{ o: { x: number; y: number; r: number } }> = ({ o }) => {
+  const t = useCurrentFrame() / FPS;
+  return (
+    <ThreeCanvas width={W} height={H} gl={{ alpha: true, antialias: true }}>
+      <Scene t={t} o={o} />
+    </ThreeCanvas>
+  );
+};
+
+// Brilho em estrela (reflexo de luz no aro do metal)
+const Glint: React.FC<{ t: number; at: number; x: number; y: number; size: number }> = ({ t, at, x, y, size }) => {
+  const k = Math.exp(-Math.pow((t - at) / 0.11, 2));
+  if (k < 0.01) return null;
+  const s = size * k;
+  return (
+    <svg width={s * 2} height={s * 2} viewBox="-1 -1 2 2" style={{ position: "absolute", left: x - s, top: y - s, opacity: k, transform: `rotate(${(t - at) * 60}deg)`, mixBlendMode: "screen" }}>
+      <defs>
+        <radialGradient id="gl">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle r={0.32} fill="url(#gl)" />
+      <path d="M0 -1 L0.045 -0.045 L1 0 L0.045 0.045 L0 1 L-0.045 0.045 L-1 0 L-0.045 -0.045 Z" fill="#fff" />
+      <path d="M0 -0.5 L0.03 -0.03 L0.5 0 L0.03 0.03 L0 0.5 L-0.03 0.03 L-0.5 0 L-0.03 -0.03 Z" fill="#fff" transform="rotate(45)" opacity={0.7} />
+    </svg>
+  );
+};
 
 export const Dinheiro: React.FC = () => {
   const ready = useFonts();
@@ -115,9 +146,14 @@ export const Dinheiro: React.FC = () => {
       <div style={{ position: "absolute", left: 0, top: -SHIFT, width: W, height: H }}>
       {/* 3D */}
       <div style={{ position: "absolute", inset: 0, filter: canvasBlur > 0.1 ? `blur(${canvasBlur}px)` : undefined }}>
-        <ThreeCanvas width={W} height={H} gl={{ alpha: true, antialias: true }}>
-          <Scene t={t} o={o} />
-        </ThreeCanvas>
+        {t > 7.75 && t < 8.62 ? (
+          // giro acelerado da moeda: desfoque de movimento real (várias subamostras do quadro)
+          <CameraMotionBlur samples={10} shutterAngle={220}>
+            <Canvas3D o={o} />
+          </CameraMotionBlur>
+        ) : (
+          <Canvas3D o={o} />
+        )}
       </div>
 
       {/* anéis pulsantes */}
@@ -188,6 +224,9 @@ export const Dinheiro: React.FC = () => {
       )}
 
       </div>
+
+      <Glint t={t} at={2.15} x={W / 2 + 0.92 * ppu * 0.77} y={H / 2 - SHIFT - 0.15 * ppu - 0.92 * ppu * 0.64} size={150} />
+      <Glint t={t} at={7.62} x={W / 2 + 0.92 * 0.48 * ppu * 0.77} y={H / 2 - SHIFT + 0.15 * ppu - 0.92 * 0.48 * ppu * 0.64} size={95} />
 
       {/* "dinheiro" */}
       {t < 1.5 && (

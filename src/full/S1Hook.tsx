@@ -226,9 +226,10 @@ export const S1Hook: React.FC = () => {
 
   // Mac: surge do preto, troca expressões e a câmera mergulha na tela
   const mIn = ramp(t, 3.05, 3.8, Easing.bezier(0.34, 1.35, 0.64, 1));
-  const mz = ramp(t, 5.25, 5.9, EI);
-  const blackOver = Math.max(ramp(t, 2.75, 3.05, EI) * (1 - ramp(t, 3.05, 3.4)), ramp(t, 5.6, 5.92, EI));
-  const blur = ramp(t, 2.5, 3.0, EI) * 14 * (1 - ramp(t, 3.05, 3.5)) + ramp(t, 5.4, 5.9, EI) * 14 + (1 - kIn) * 8;
+  const mz = ramp(t, 5.1, 5.75, EI);
+  // começa e termina no preto (o último quadro do vídeo é preto: loop perfeito)
+  const blackOver = Math.max(1 - ramp(t, 0, 0.35), ramp(t, 2.75, 3.05, EI) * (1 - ramp(t, 3.05, 3.4)), ramp(t, 5.5, 5.8, EI));
+  const blur = ramp(t, 2.5, 3.0, EI) * 14 * (1 - ramp(t, 3.05, 3.5)) + ramp(t, 5.25, 5.75, EI) * 14 + (1 - kIn) * 8;
 
   return (
     <AbsoluteFill style={{ background: DARK }}>
@@ -244,7 +245,7 @@ export const S1Hook: React.FC = () => {
       <Txt t={t} text="Por que seu vídeo" tin={0.2} tout={2.1} size={80} weight={500} y={300} color={INK_D} />
       <Txt t={t} text="parece amador?" tin={0.6} tout={2.1} size={130} y={400} color={INK_D} />
       <Txt t={t} text="Cortes secos." tin={3.5} tout={4.3} size={120} y={1420} color={INK_D} />
-      <Txt t={t} text="Zero fluidez." tin={4.6} tout={5.2} size={120} y={1420} color={INK_D} />
+      <Txt t={t} text="Zero fluidez." tin={4.55} tout={5.1} size={120} y={1420} color={INK_D} />
 
       <AbsoluteFill style={{ background: "#050505", opacity: blackOver }} />
     </AbsoluteFill>

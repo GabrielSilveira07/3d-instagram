@@ -16,9 +16,9 @@ export const KeyCap: React.FC<{ glass?: boolean; s: number; rx: number; ry: numb
     <group position={[0, y, z]} rotation={[rx, ry, 0]} scale={s}>
       <mesh geometry={body}>
         {glass ? (
-          <meshPhysicalMaterial color="#e8e8ee" metalness={0} roughness={0.08} transmission={0.6} thickness={0.8} transparent opacity={0.8} clearcoat={1} />
+          <meshPhysicalMaterial color="#bfc0c8" metalness={0.1} roughness={0.12} transmission={0.35} thickness={1.2} transparent opacity={0.92} clearcoat={1} clearcoatRoughness={0.05} envMapIntensity={1.4} />
         ) : (
-          <meshStandardMaterial color="#141416" metalness={0.35} roughness={0.28} />
+          <meshPhysicalMaterial color="#141416" metalness={0.4} roughness={0.25} clearcoat={1} clearcoatRoughness={0.12} envMapIntensity={1.3} />
         )}
       </mesh>
       <mesh position={[0, 0, 0.405]}>
@@ -35,17 +35,17 @@ export const S6Key: React.FC = () => {
   const t = useCurrentFrame() / FPS;
 
   // tecla cai desfocada, assenta com leve rebote, é pressionada e a câmera mergulha nela
-  const kf = ramp(t, 0.3, 1.25, BOUNCE);
+  const kf = ramp(t, 0.15, 0.95, BOUNCE);
   const y = lerp(4.5, -0.1, kf);
-  const rxBase = lerp(1.6, 0.42, ramp(t, 0.3, 1.5, EO));
-  const kFace = ramp(t, 4.1, 4.6, EIO);
+  const rxBase = lerp(1.6, 0.42, ramp(t, 0.15, 1.2, EO));
+  const kFace = ramp(t, 2.85, 3.25, EIO);
   const rx = lerp(rxBase, 0, kFace) + 0.03 * Math.sin(t * 1.6);
-  const ry = lerp(0.9, -0.22, ramp(t, 0.3, 1.8, EO)) * (1 - kFace) + 0.06 * Math.sin(t * 1.1) * (1 - kFace);
-  const press = ramp(t, 3.75, 3.85) * (1 - ramp(t, 3.9, 4.1));
-  const kz = ramp(t, 4.6, 5.45, EI);
+  const ry = lerp(0.9, -0.22, ramp(t, 0.15, 1.4, EO)) * (1 - kFace) + 0.06 * Math.sin(t * 1.1) * (1 - kFace);
+  const press = ramp(t, 2.55, 2.63) * (1 - ramp(t, 2.68, 2.85));
+  const kz = ramp(t, 3.25, 4.05, EI);
   const s = 0.95 * (1 + kz * 9);
-  const fallBlur = (1 - ramp(t, 0.3, 1.0, EO)) * 14 + kz * 14;
-  const black = ramp(t, 5.15, 5.5, EI);
+  const fallBlur = (1 - ramp(t, 0.15, 0.8, EO)) * 14 + kz * 14;
+  const black = ramp(t, 3.8, 4.1, EI);
 
   return (
     <AbsoluteFill style={{ background: LIGHT, fontFamily: "Inter" }}>
@@ -56,11 +56,11 @@ export const S6Key: React.FC = () => {
       </div>
 
       <Stage3D blur={fallBlur} shiftY={-40}>
-        {t > 0.3 && <KeyCap s={s} rx={rx} ry={ry} y={y * (1 - kz)} z={-0.25 * press} />}
+        {t > 0.15 && <KeyCap s={s} rx={rx} ry={ry} y={y * (1 - kz)} z={-0.25 * press} />}
       </Stage3D>
 
-      <Txt t={t} text="Uma skill" tin={1.4} tout={3.6} size={140} y={300} color={INK_L} />
-      <Txt t={t} text="faz o resto." tin={1.8} tout={3.6} size={70} weight={500} y={450} color={INK_L} />
+      <Txt t={t} text="Uma skill" tin={0.75} tout={2.6} size={150} y={300} color={INK_L} />
+      <Txt t={t} text="faz o resto." tin={1.05} tout={2.6} size={76} weight={500} y={460} color={INK_L} />
 
       <AbsoluteFill style={{ background: "#050505", opacity: black }} />
     </AbsoluteFill>

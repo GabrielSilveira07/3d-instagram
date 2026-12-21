@@ -10,10 +10,10 @@ function grooves() {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#0a0a0a";
+  g.fillStyle = "#040404";
   g.fillRect(0, 0, S, S);
   for (let r = S * 0.2; r < S * 0.49; r += 2.2) {
-    g.strokeStyle = `rgba(255,255,255,${0.04 + 0.05 * Math.abs(Math.sin(r * 0.37))})`;
+    g.strokeStyle = `rgba(255,255,255,${0.015 + 0.03 * Math.abs(Math.sin(r * 0.37))})`;
     g.lineWidth = 1;
     g.beginPath();
     g.arc(S / 2, S / 2, r, 0, Math.PI * 2);
@@ -22,10 +22,10 @@ function grooves() {
   // brilho anisotrópico
   const grd = g.createConicGradient(0.6, S / 2, S / 2);
   grd.addColorStop(0, "rgba(255,255,255,0.0)");
-  grd.addColorStop(0.08, "rgba(255,255,255,0.10)");
+  grd.addColorStop(0.08, "rgba(255,255,255,0.22)");
   grd.addColorStop(0.16, "rgba(255,255,255,0.0)");
   grd.addColorStop(0.5, "rgba(255,255,255,0.0)");
-  grd.addColorStop(0.58, "rgba(255,255,255,0.08)");
+  grd.addColorStop(0.58, "rgba(255,255,255,0.16)");
   grd.addColorStop(0.66, "rgba(255,255,255,0.0)");
   g.fillStyle = grd;
   g.beginPath();
@@ -61,7 +61,7 @@ const Disc: React.FC<{ tilt: number; spin: number; s: number; y: number }> = ({ 
   const mats = useMemo(
     () => [
       new THREE.MeshStandardMaterial({ color: "#111", metalness: 0.3, roughness: 0.4 }),
-      new THREE.MeshStandardMaterial({ map: tex, metalness: 0.1, roughness: 0.5 }),
+      new THREE.MeshStandardMaterial({ map: tex, metalness: 0.0, roughness: 0.32 }),
       new THREE.MeshStandardMaterial({ color: "#0a0a0a", roughness: 0.5 }),
     ],
     [tex],
@@ -76,31 +76,31 @@ const Disc: React.FC<{ tilt: number; spin: number; s: number; y: number }> = ({ 
 
 export const S7Vinyl: React.FC = () => {
   const t = useCurrentFrame() / FPS;
-  const kIn = ramp(t, 0.0, 0.9, EO);
-  const kz = ramp(t, 4.6, 5.45, EI);
-  const tilt = lerp(Math.PI / 2 - 1.0, Math.PI / 2 - 0.22, kIn) + ramp(t, 4.3, 4.7, EIO) * 0.22;
+  const kIn = ramp(t, 0.0, 0.7, EO);
+  const kz = ramp(t, 3.25, 4.05, EI);
+  const tilt = lerp(Math.PI / 2 - 1.0, Math.PI / 2 - 0.22, kIn) + ramp(t, 2.95, 3.3, EIO) * 0.22;
   const spin = -t * 3.2;
   const s = lerp(0.45, 0.62, kIn) * (1 + kz * 20);
-  const white = ramp(t, 5.1, 5.45, EI);
+  const white = ramp(t, 3.8, 4.1, EI);
   const ppu = pxPerUnit(10);
   const discPx = R * ppu * 0.62;
   const cy = H / 2 - 40 - Y * ppu;
-  const ui = fx(t, 0.7, 4.3);
-  const prog = ramp(t, 0.8, 4.5, (x: number) => x);
+  const ui = fx(t, 0.45, 2.95);
+  const prog = ramp(t, 0.5, 3.3, (x: number) => x);
 
   return (
     <AbsoluteFill style={{ background: DARK, fontFamily: "Inter", color: INK_D }}>
-      <Stage3D blur={(1 - kIn) * 10 + kz * 16} shiftY={40} envI={0.3}>
+      <Stage3D blur={(1 - kIn) * 10 + kz * 16} shiftY={40} envI={0.05}>
         <Disc tilt={tilt} spin={spin} s={s} y={Y * (1 - kz)} />
       </Stage3D>
 
       {/* anel tracejado girando */}
-      <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: kIn * (1 - ramp(t, 4.3, 4.6)) }}>
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: kIn * (1 - ramp(t, 2.95, 3.25)) }}>
         <circle cx={W / 2} cy={cy} r={discPx * 1.12} fill="none" stroke="#bdbdbd" strokeWidth={2} strokeDasharray="3 14" transform={`rotate(${t * 20} ${W / 2} ${cy})`} />
       </svg>
 
-      <Txt t={t} text="Trilha e efeitos" tin={0.9} tout={4.2} size={110} y={150} color={INK_D} />
-      <Txt t={t} text="no mesmo ritmo." tin={1.3} tout={4.2} size={64} weight={500} y={280} color={INK_D} />
+      <Txt t={t} text="Trilha e efeitos" tin={0.35} tout={2.9} size={120} y={150} color={INK_D} />
+      <Txt t={t} text="no mesmo ritmo." tin={0.65} tout={2.9} size={70} weight={500} y={290} color={INK_D} />
 
       {/* player */}
       <div style={{ position: "absolute", left: 140, width: W - 280, top: 1400, ...ui }}>

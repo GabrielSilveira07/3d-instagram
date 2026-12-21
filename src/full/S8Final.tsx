@@ -14,29 +14,29 @@ export const S8Final: React.FC = () => {
   const KY = 0.45;
   const keyCy = H / 2 - KY * ppu;
 
-  const kIn = ramp(t, 0.15, 1.0, EO);
-  const kOut = ramp(t, 3.9, 4.3, EI);
+  const kIn = ramp(t, 0.0, 0.7, EO);
+  const kOut = ramp(t, 3.3, 3.7, EI);
 
   // ícones orbitam e entram na tecla
-  const orbitR = lerp(380, 0, ramp(t, 1.9, 2.5, EI));
-  const iconsOp = ramp(t, 0.6, 1.0) * (1 - ramp(t, 2.35, 2.55));
-  const check = ramp(t, 2.55, 2.9, EO);
+  const orbitR = lerp(380, 0, ramp(t, 1.35, 1.95, EI));
+  const iconsOp = ramp(t, 0.35, 0.75) * (1 - ramp(t, 1.8, 1.97));
+  const check = ramp(t, 1.95, 2.3, EO);
 
   // campo de comentário, cursor, digitação e envio
-  const fIn = ramp(t, 4.1, 4.5, EO);
-  const typed = WORD.slice(0, Math.max(0, Math.floor((t - 4.65) / 0.07)));
-  const fOut = ramp(t, 5.35, 5.6, EI);
-  const cIn = ramp(t, 4.2, 4.6, EO);
-  const toSend = ramp(t, 5.0, 5.25, EIO);
-  const press = Math.max(ramp(t, 4.55, 4.6) * (1 - ramp(t, 4.65, 4.7)), ramp(t, 5.28, 5.32) * (1 - ramp(t, 5.38, 5.42)));
+  const fIn = ramp(t, 3.5, 3.9, EO);
+  const typed = WORD.slice(0, Math.max(0, Math.floor((t - 4.05) / 0.07)));
+  const fOut = ramp(t, 4.75, 5.0, EI);
+  const cIn = ramp(t, 3.6, 4.0, EO);
+  const toSend = ramp(t, 4.4, 4.65, EIO);
+  const press = Math.max(ramp(t, 3.95, 4.0) * (1 - ramp(t, 4.05, 4.1)), ramp(t, 4.68, 4.72) * (1 - ramp(t, 4.78, 4.82)));
   const FY = 980;
   const curX = lerp(lerp(W + 60, W / 2 - 200, cIn), W / 2 + 350, toSend);
   const curY = lerp(lerp(H, FY + 30, cIn), FY + 24, toSend);
 
   // notificação desce, encolhe em círculo e o círculo preto engole o quadro
-  const nIn = ramp(t, 5.45, 5.9, EO);
-  const nToDot = ramp(t, 6.15, 6.5, EIO);
-  const grow = ramp(t, 6.45, 7.0, EIO);
+  const nIn = ramp(t, 4.85, 5.3, EO);
+  const nToDot = ramp(t, 5.5, 5.85, EIO);
+  const grow = ramp(t, 5.8, 6.32, EIO);
   const NW = lerp(920, 150, nToDot);
   const NH = lerp(200, 150, nToDot);
   const NX = W / 2 - NW / 2;
@@ -64,18 +64,18 @@ export const S8Final: React.FC = () => {
         </div>
       )}
 
-      <Txt t={t} text="Pronto pra usar." tin={2.7} tout={3.9} size={120} y={260} color={INK_L} />
+      <Txt t={t} text="Pronto pra usar." tin={2.1} tout={3.3} size={130} y={260} color={INK_L} />
 
       {/* campo de comentário */}
       {fIn > 0 && fOut < 1 && (
-        <div style={{ position: "absolute", left: W / 2 - 430, top: FY - 64, width: 860, height: 128, borderRadius: 64, background: "#ffffff", border: "2px solid #d4d4d4", boxShadow: "0 24px 60px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", paddingLeft: 52, fontSize: 48, ...fx(t, 4.1, 5.35, 30) }}>
+        <div style={{ position: "absolute", left: W / 2 - 430, top: FY - 64, width: 860, height: 128, borderRadius: 64, background: "#ffffff", border: "2px solid #d4d4d4", boxShadow: "0 24px 60px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", paddingLeft: 52, fontSize: 48, ...fx(t, 3.5, 4.75, 30) }}>
           {typed.length ? <span style={{ fontWeight: 900, letterSpacing: 1 }}>{typed}</span> : <span style={{ color: "#a0a0a0", fontWeight: 500 }}>Comenta...</span>}
           <div style={{ position: "absolute", right: 20, top: 20, width: 88, height: 88, borderRadius: 44, background: "#0b0b0b", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width={38} height={38} viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
         </div>
       )}
-      <Cursor x={curX} y={curY} press={press} op={cIn * (1 - ramp(t, 5.4, 5.6))} />
+      <Cursor x={curX} y={curY} press={press} op={cIn * (1 - ramp(t, 4.8, 5.0))} />
 
       {/* notificação */}
       {nIn > 0 && (
