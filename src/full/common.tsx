@@ -145,10 +145,13 @@ export const GlowBorder: React.FC<{
   const vis = ramp(t, t0, t0 + 0.35, EO) * op;
   const start = rnd(seed, 7);
   const lap = ELASTIC(Math.min(1, Math.max(0, (t - t0) / 1.8)));
-  const drift = Math.max(0, t - t0 - 1.8) * 0.06;
+  // depois da entrada, segue contornando sem parar (acelera suave até 1 volta a cada 2,6 s)
+  const tau = Math.max(0, t - t0 - 1.8);
+  const v = 1 / 2.6, ac = 0.6;
+  const drift = tau < ac ? (v * tau * tau) / (2 * ac) : v * (tau - ac / 2);
   const u = start + lap + drift;
   const [px, py] = rrPoint(u, w, h, r);
-  const core = light ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.95)";
+  const core = light ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.62)";
   const base = light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.16)";
   const L = 0.12;
   // a faixa termina no ponto do brilho (cauda atrás, no sentido do movimento)
@@ -157,7 +160,7 @@ export const GlowBorder: React.FC<{
     <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
       <defs>
         <radialGradient id={`gb${seed}`}>
-          <stop offset="0%" stopColor={light ? "#000" : "#fff"} stopOpacity={light ? 0.18 : 0.55} />
+          <stop offset="0%" stopColor={light ? "#000" : "#fff"} stopOpacity={light ? 0.12 : 0.28} />
           <stop offset="100%" stopColor={light ? "#000" : "#fff"} stopOpacity={0} />
         </radialGradient>
       </defs>
@@ -165,9 +168,9 @@ export const GlowBorder: React.FC<{
       {vis > 0.01 && (
         <g opacity={vis}>
           <circle cx={px} cy={py} r={Math.min(90, h * 0.9)} fill={`url(#gb${seed})`} />
-          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={5} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} style={{ filter: "blur(4px)" }} opacity={0.7} />
+          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={5} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} style={{ filter: "blur(4px)" }} opacity={0.4} />
           <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={1.6} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} />
-          <circle cx={px} cy={py} r={3.5} fill={light ? "#111" : "#fff"} style={{ filter: "blur(1px)" }} />
+          <circle cx={px} cy={py} r={3} fill={light ? "#111" : "#fff"} opacity={0.7} style={{ filter: "blur(1px)" }} />
         </g>
       )}
     </svg>

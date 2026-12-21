@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { EI, EIO, EO, FPS, H, lerp, ramp, W } from "../dinheiro/anim";
-import { Cursor, GlowBorder, INK_L, LIGHT } from "./common";
+import { Cursor, INK_L, LIGHT } from "./common";
 
 // Controle escuro em pílula: arrastar o botão muda o tamanho da legenda na hora
 export const S4Slider: React.FC = () => {
@@ -39,8 +39,7 @@ export const S4Slider: React.FC = () => {
         Legenda
       </div>
 
-      <div style={{ position: "absolute", left: px, top: py, width: PW, height: PH, borderRadius: PH / 2, background: "linear-gradient(180deg, #2a2a2c, #161618)", boxShadow: "0 30px 70px rgba(0,0,0,0.28)", opacity: sIn * (1 - out), filter: `blur(${(1 - sIn) * 12 + out * 14}px)`, transform: `scale(${0.9 + 0.1 * sIn})` }}>
-        <GlowBorder t={t} w={PW} h={PH} r={PH / 2} tin={0.7} seed={2} />
+      <div style={{ position: "absolute", left: px, top: py, width: PW, height: PH, borderRadius: PH / 2, background: "linear-gradient(180deg, #2a2a2c, #161618)", boxShadow: "0 30px 70px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.12)", opacity: sIn * (1 - out), filter: `blur(${(1 - sIn) * 12 + out * 14}px)`, transform: `scale(${0.9 + 0.1 * sIn})` }}>
         <div style={{ position: "absolute", left: 40, top: 0, height: PH, display: "flex", alignItems: "center", color: "#f5f5f5", fontWeight: 700, fontSize: 34 }}>A</div>
         <div style={{ position: "absolute", right: 38, top: 0, height: PH, display: "flex", alignItems: "center", color: "#f5f5f5", fontWeight: 700, fontSize: 58 }}>A</div>
         <div style={{ position: "absolute", left: trackL - px, top: PH / 2 - 3, width: trackR - trackL, height: 6, borderRadius: 3, background: "rgba(255,255,255,0.18)" }} />
