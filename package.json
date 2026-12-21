@@ -1,0 +1,24 @@
+{
+  "name": "morph-teste",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "remotion render src/index.ts MorphTeste out/morph-teste.mp4 --browser-executable=/usr/bin/google-chrome"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.2.0",
+    "@react-three/postprocessing": "^3.2.2",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/motion-blur": "^4.0.551",
+    "@remotion/three": "^4.0.551",
+    "@types/react": "^19.3.4",
+    "@types/three": "^0.185.0",
+    "gsap": "^3.15.1",
+    "postprocessing": "^6.39.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551",
+    "three": "^0.185.0",
+    "typescript": "^7.1.2"
+  }
+}
