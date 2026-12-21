@@ -2,14 +2,16 @@ import React from "react";
 import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { FPS } from "../dinheiro/anim";
 import { Dinheiro } from "../dinheiro/Dinheiro";
-import { Drift, useFonts } from "./common";
+import { DARK, Drift, LIGHT, useFonts } from "./common";
 import { S1Hook } from "./S1Hook";
 import { S2Prompt } from "./S2Prompt";
 import { S3Words } from "./S3Words";
 import { S4Slider } from "./S4Slider";
 import { S6Key } from "./S6Key";
 import { S7Vinyl } from "./S7Vinyl";
+import { S7bCuts } from "./S7bCuts";
 import { S8Final } from "./S8Final";
+import { CameraMotionBlur } from "@remotion/motion-blur";
 
 // Cada cena termina no estado em que a seguinte começa (mesmo fundo, mesmo objeto): zero cortes secos.
 // Durações em batidas da música (112,3 BPM): toda virada de cena cai numa batida.
@@ -22,6 +24,7 @@ export const SCENES: [React.FC, number][] = [
   [Dinheiro, 30], // preto → moeda → pilha → alto-falante → onda → "Resultado" (claro)
   [S6Key, 8], // claro → tecla "Skill" cai → mergulho → preto
   [S7Vinyl, 8], // preto → vinil → mergulho no rótulo → branco
+  [S7bCuts, 8], // branco → 10 cortes em meia batida com o círculo fixo → "tudo em movimento." → branco
   [S8Final, 12], // branco → tecla de vidro → comentário → notificação → preto (= 1º quadro: loop)
 ];
 
@@ -35,6 +38,21 @@ export const STARTS: number[] = [];
   }
   STARTS.push(Math.round(acc * BEAT * FPS));
 }
+
+// Cenas só com DOM/SVG: desfoque de movimento real (subamostras do quadro). As cenas 3D recebem o
+// desfoque vetorial em post/mblur.py, porque subamostrar WebGL multiplicaria o tempo de render.
+// O fundo em degradê fica FORA das subamostras, senão a soma em 8 bits cria anéis.
+export const TRUE_BLUR = new Map<React.FC, string>([[S3Words, DARK], [S4Slider, LIGHT], [S7bCuts, "#0a0a0b"]]);
+const Shot: React.FC<{ C: React.FC }> = ({ C }) =>
+  TRUE_BLUR.has(C) ? (
+    <AbsoluteFill style={{ background: TRUE_BLUR.get(C) }}>
+      <CameraMotionBlur samples={16} shutterAngle={320}>
+        <Drifting C={C} />
+      </CameraMotionBlur>
+    </AbsoluteFill>
+  ) : (
+    <Drifting C={C} />
+  );
 
 const Drifting: React.FC<{ C: React.FC }> = ({ C }) => {
   const t = useCurrentFrame() / FPS;
@@ -54,7 +72,7 @@ export const FullTest: React.FC = () => {
     <AbsoluteFill style={{ background: "#050505" }}>
       {SCENES.map(([C], i) => (
         <Sequence key={i} from={STARTS[i]} durationInFrames={STARTS[i + 1] - STARTS[i]}>
-          <Drifting C={C} />
+          <Shot C={C} />
         </Sequence>
       ))}
     </AbsoluteFill>

@@ -110,3 +110,21 @@
 - Ícones orbitando e convergindo para um objeto central.
 - CTA no fim conduzido pelo cursor: comentário, envio, DM.
 - Objetos recorrentes como fio condutor: moeda (3x), Mac (2x), tecla Skill (2x), forma de onda (4x).
+
+# Referência 2 — motion design gráfico (16:9, 15 s, 30 fps)
+Outra linguagem: 2D plano, cinco cores chapadas, tudo dirigido por impacto e ritmo. Loudness −14,1 LUFS.
+
+| Tempo | O que acontece | Técnica |
+|---|---|---|
+| 0–1,5 | Bola cai e quica numa linha | Achatar/esticar, linha que ondula no contato, riscos de impacto, rastro pontilhado |
+| 1,5–2,9 | "MAKE IT MOVE." | Bola vira o fundo; letras sobem de máscara e mudam de largura; ponto final vira a próxima cena |
+| 3,0–4,3 | Círculo → quadrado → triângulo → cruz → estrela → hexágono | Morph a cada ~0,14 s com duas cópias atrasadas em outras cores |
+| 4,4–5,9 | Quadrado vira cubo, divide, gira, explode | 2D → 3D no mesmo contorno; mergulho num dos blocos |
+| 6,0–7,3 | Rosquinha em retícula de pontos | Meio-tom animado por profundidade |
+| 7,4–8,7 | Faixas listradas se cruzando | Traços com máscara progressiva e sobreposição |
+| 9,0–10,4 | Botão liga/desliga → painel | Cursor, riscos no clique, contador em roleta, blocos que entram em grade |
+| 10,5–11,8 | Alvo, sol, olho, pontos, órbita, vinil, velocidade | **Corte com encaixe**: círculo central fixo, um corte a cada ~0,2 s |
+| 11,9–15 | "MOTION REEL '26." | Bola vira a letra, bate nas palavras e pousa como ponto |
+
+O que foi trazido: bola e palavras carimbadas (`S3Words`), riscos de impacto (`motion.tsx`), cortes com encaixe (`S7bCuts`), deformação no pouso (`S6Key`), desfoque em tudo (`CameraMotionBlur` + `post/mblur.py`).
+O que ainda cabe: morph de formas com cópias atrasadas, retícula 3D, faixas com sobreposição, contador em roleta em "R$ 100 mil".

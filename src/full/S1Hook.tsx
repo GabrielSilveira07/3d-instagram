@@ -1,10 +1,10 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
-import { AbsoluteFill, Easing, staticFile, useCurrentFrame } from "remotion";
-import { useLoader } from "@react-three/fiber";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { EI, EIO, EO, FPS, lerp, ramp } from "../dinheiro/anim";
+import { EI, EIO, EO, FPS, H, lerp, pxPerUnit, ramp, W } from "../dinheiro/anim";
+import { BACK } from "./motion";
+import { LENS_X, LENS_Y, PhoneModel } from "./PhoneModel";
 import { Txt } from "../dinheiro/Txt";
 import { DARK, INK_D, Stage3D } from "./common";
 
@@ -142,74 +142,19 @@ const Mac: React.FC<{ t: number; scale: number; ry: number; y: number; slump: nu
   );
 };
 
-// papel de parede da tela: gradiente escuro com relógio
-function wallpaper() {
-  const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 1056;
-  const g = c.getContext("2d")!;
-  const grd = g.createLinearGradient(0, 0, 512, 1056);
-  grd.addColorStop(0, "#3a3a3e");
-  grd.addColorStop(0.55, "#111113");
-  grd.addColorStop(1, "#2a2a2e");
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 512, 1056);
-  const r = g.createRadialGradient(380, 760, 0, 380, 760, 420);
-  r.addColorStop(0, "rgba(255,255,255,0.22)");
-  r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 512, 1056);
-  g.fillStyle = "#f2f2f2";
-  g.textAlign = "center";
-  g.font = "500 34px Inter";
-  g.fillText("segunda-feira, 21 de dezembro", 256, 190);
-  g.font = "900 190px Inter";
-  g.fillText("9:41", 256, 360);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.flipY = false;
-  return tex;
-}
-
-const Phone: React.FC<{ s: number; ry: number; px: number; py: number }> = ({ s, ry, px, py }) => {
-  const gltf = useLoader(GLTFLoader, staticFile("phone_v2.glb"));
-  const scene = useMemo(() => {
-    const sc = gltf.scene.clone(true);
-    const wp = wallpaper();
-    sc.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const m = (mesh.material as THREE.MeshStandardMaterial).clone();
-      m.envMapIntensity = 0.55;
-      if (m.name === "vidro_fosco") {
-        m.color = new THREE.Color("#232326");
-        m.roughness = 0.42;
-      }
-      if (m.name === "tela") {
-        // UV planar da tela a partir das posições (o slab exportado não tem UV útil)
-        const g = mesh.geometry;
-        g.computeBoundingBox();
-        const bb = g.boundingBox!;
-        const pos = g.attributes.position;
-        const uv = new Float32Array(pos.count * 2);
-        for (let i = 0; i < pos.count; i++) {
-          uv[i * 2] = (pos.getX(i) - bb.min.x) / (bb.max.x - bb.min.x);
-          uv[i * 2 + 1] = (pos.getZ(i) - bb.min.z) / (bb.max.z - bb.min.z);
-        }
-        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-        m.emissive = new THREE.Color("#ffffff");
-        m.emissiveMap = wp;
-        m.emissiveIntensity = 0.55;
-        m.map = wp;
-      }
-      mesh.material = m;
-    });
-    return sc;
-  }, [gltf]);
+// Colchetes de foco que caçam a lente e travam nela
+const Focus: React.FC<{ t: number; x: number; y: number }> = ({ t, x, y }) => {
+  const k = ramp(t, 1.62, 2.02, BACK);
+  const o = ramp(t, 1.62, 1.75) * (1 - ramp(t, 2.34, 2.46));
+  if (o < 0.01) return null;
+  const h = lerp(300, 118, k) * (1 - 0.08 * Math.exp(-Math.pow((t - 2.13) / 0.05, 2)));
+  const c = 34;
   return (
-    <group position={[px, py, 0]} rotation={[0.08, ry, 0]} scale={s}>
-      <primitive object={scene} rotation={[Math.PI / 2, 0, 0]} />
-    </group>
+    <g transform={`translate(${x} ${y}) rotate(${(1 - k) * -28})`} opacity={o} fill="none" stroke={INK_D} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round">
+      {[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b], i) => (
+        <path key={i} d={`M${a * h} ${b * (h - c)} V${b * h} H${a * (h - c)}`} />
+      ))}
+    </g>
   );
 };
 
@@ -218,10 +163,16 @@ export const S1Hook: React.FC = () => {
 
   // celular: entra, gira até mostrar a câmera traseira e a câmera mergulha na lente
   const kIn = ramp(t, 0, 0.9, EO);
-  const ry = lerp(-0.7, Math.PI, ramp(t, 0.2, 2.3, EIO));
+  const ry = lerp(-2.2, -0.42, ramp(t, 0, 0.75, EO)) + lerp(0, Math.PI + 0.42, ramp(t, 0.72, 1.85, Easing.bezier(0.6, 0, 0.2, 1.06)));
   const kz = ramp(t, 2.3, 3.0, EI);
   const kc = ramp(t, 2.2, 2.7, EIO);
-  const s = 14.3 * lerp(0.75, 1, kIn) * (1 + kz * 22);
+  const s = 0.96 * lerp(0.62, 1, kIn) * (1 + kz * 21);
+  const rxp = lerp(0.5, 0.07, kIn) * (1 - kc) - 0.1 * ramp(t, 1.5, 1.9, EIO) * (1 - kc);
+  const rzp = lerp(-0.5, 0.1, kIn) * (1 - ramp(t, 0.9, 1.8, EIO));
+  // diafragma: fecha ao focar, abre no mergulho
+  const iris = lerp(0.75, 0.12, ramp(t, 1.7, 2.1, BACK)) + 0.95 * ramp(t, 2.3, 2.8, EIO);
+  const ppu = pxPerUnit(10);
+  const lensPx = H / 2 + 170 - LENS_Y * s * ppu;
   const phoneOn = t < 3.05;
 
   // Mac: surge do preto, troca expressões e a câmera mergulha na tela
@@ -233,10 +184,14 @@ export const S1Hook: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ background: DARK }}>
-      <Stage3D blur={blur} shiftY={-110}>
-        <React.Suspense fallback={null}>
-          {phoneOn && <Phone s={s} ry={ry} px={-0.0241 * s * kc} py={-0.0621 * s * kc} />}
-        </React.Suspense>
+      <Stage3D blur={blur} shiftY={-170} studio={t < 3.05 ? { intensity: 1.45, rot: -0.55 + t * 0.7, tilt: 0.1 } : { intensity: 0.55, rot: t * 0.3 }}>
+        {phoneOn && (
+          <group position={[-LENS_X * s * kc, -LENS_Y * s * kc, 0]} rotation={[rxp, 0, rzp]} scale={s}>
+            <group rotation={[0, ry, 0]}>
+              <PhoneModel iris={Math.min(1, iris)} />
+            </group>
+          </group>
+        )}
         {t >= 3.05 && (
           <Mac t={t} scale={lerp(0.4, 0.62, mIn) * (1 + mz * 11)} ry={lerp(-0.9, 0.08, mIn) - 0.12 * mz} y={0.55 * (1 - mz)} slump={ramp(t, 4.3, 4.9, EIO) * (1 - mz)} />
         )}
@@ -246,6 +201,10 @@ export const S1Hook: React.FC = () => {
       <Txt t={t} text="parece amador?" tin={0.6} tout={2.1} size={130} y={400} color={INK_D} />
       <Txt t={t} text="Cortes secos." tin={3.5} tout={4.3} size={120} y={1420} color={INK_D} />
       <Txt t={t} text="Zero fluidez." tin={4.55} tout={5.1} size={120} y={1420} color={INK_D} />
+
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+        <Focus t={t} x={W / 2 + LENS_X * s * ppu} y={lensPx} />
+      </svg>
 
       <AbsoluteFill style={{ background: "#050505", opacity: blackOver }} />
     </AbsoluteFill>

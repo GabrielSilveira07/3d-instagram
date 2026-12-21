@@ -42,3 +42,16 @@ ffmpeg -i out/video.mp4 -i sfx/sfx.wav -map 0:v -map 1:a -c:v copy -c:a aac -sho
 - Implementar as transições: objeto vira fundo, texto nasce do objeto e objeto ↔ texto.
 - Usar desfoque + deslocamento em todas as entradas e saídas de texto, com 0,5 a 1,5 s por ideia.
 - Trocar os SFX sintetizados pelos do ElevenLabs (o CDN `elevenlabsusercontent.com` está bloqueado no ambiente atual).
+
+## Vídeo atual: `FullTest` (60 fps, motion blur)
+
+```bash
+npx remotion render src/index.ts FullTest out/raw.mp4 --crf=11 --gl=angle --concurrency=6   # com GPU
+python3 post/mblur.py out/raw.mp4 out/blur.mp4 0 3515 735-1406,1871-1923,2876-3131          # pip install opencv-python-headless
+NOBED=1 OUT=sfx/dinheiro_nobed.wav python3 sfx/mix_dinheiro_eleven.py && python3 sfx/mix_full.py
+ffmpeg -i sfx/full_raw.wav -af "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=250:makeup=2,loudnorm=I=-14:TP=-1:LRA=4" -ar 44100 sfx/full_music.wav
+ffmpeg -i out/blur.mp4 -i sfx/full_music.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k out/final.mp4
+```
+
+- Só uma cena: `--frames=a-b`. Prévia rápida: `--scale=0.5 --every-nth-frame=2` e sem `mblur.py`.
+- Ícones oficiais: salvar os SVG em `public/icons/` e preencher `file` em `src/full/icons.tsx`.

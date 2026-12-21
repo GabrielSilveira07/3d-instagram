@@ -7,8 +7,8 @@ import { DURATION_FRAMES, FPS } from "./timeline";
 
 export const RemotionRoot: React.FC = () => (
   <>
-  <Composition id="FullTest" component={FullTest} durationInFrames={FULL_DURATION} fps={30} width={1080} height={1920} />
-  <Composition id="Dinheiro" component={Dinheiro} durationInFrames={480} fps={30} width={1080} height={1920} />
+  <Composition id="FullTest" component={FullTest} durationInFrames={FULL_DURATION} fps={60} width={1080} height={1920} />
+  <Composition id="Dinheiro" component={Dinheiro} durationInFrames={960} fps={60} width={1080} height={1920} />
   <Composition
     id="MorphTeste"
     component={MorphTeste}

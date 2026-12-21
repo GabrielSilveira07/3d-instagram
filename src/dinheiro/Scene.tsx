@@ -138,6 +138,7 @@ export const Scene: React.FC<{ t: number; o: { x: number; y: number; r: number }
   const R = camZAt(t) - push;
   camera.position.set(R * Math.sin(sp.orbit), 0, R * Math.cos(sp.orbit));
   camera.lookAt(0, 0, 0);
+  camera.setViewOffset(1080, 1920, 0, 190, 1080, 1920); // mesmo valor de SHIFT
 
   return (
     <>

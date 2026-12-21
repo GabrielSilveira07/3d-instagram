@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { EI, EIO, EO, FPS, H, lerp, ramp, W } from "../dinheiro/anim";
-import { Cursor, INK_L, LIGHT } from "./common";
+import { Cursor, INK_L } from "./common";
 
 // Controle escuro em pílula: arrastar o botão muda o tamanho da legenda na hora
 export const S4Slider: React.FC = () => {
@@ -34,7 +34,7 @@ export const S4Slider: React.FC = () => {
   const gr = lerp(0, 1300, g);
 
   return (
-    <AbsoluteFill style={{ background: LIGHT, fontFamily: "Inter", color: INK_L }}>
+    <AbsoluteFill style={{ fontFamily: "Inter", color: INK_L }}>
       <div style={{ position: "absolute", top: 760 - size / 2, width: W, textAlign: "center", fontWeight: 900, fontSize: size, letterSpacing: -size * 0.045, lineHeight: 1, opacity: tIn * (1 - out), filter: `blur(${(1 - tIn) * 10 + out * 14}px)`, transform: `translateY(${(1 - tIn) * 40 - out * 30}px)` }}>
         Legenda
       </div>

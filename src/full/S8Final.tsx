@@ -3,9 +3,10 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { EI, EIO, EO, FPS, H, lerp, pxPerUnit, ramp, W } from "../dinheiro/anim";
 import { Txt } from "../dinheiro/Txt";
 import { Cursor, fx, INK_L, LIGHT, Stage3D } from "./common";
-import { KeyCap } from "./S6Key";
+import { KeyCap } from "./KeyCap";
+import { TOOLS, ToolIcon } from "./icons";
+import { BACK, Impact } from "./motion";
 
-const ICONS = ["Aa", "∿", "♪", "◆"];
 const WORD = "MOTION";
 
 export const S8Final: React.FC = () => {
@@ -17,10 +18,13 @@ export const S8Final: React.FC = () => {
   const kIn = ramp(t, 0.0, 0.7, EO);
   const kOut = ramp(t, 3.3, 3.7, EI);
 
-  // ícones orbitam e entram na tecla
-  const orbitR = lerp(380, 0, ramp(t, 1.35, 1.95, EI));
-  const iconsOp = ramp(t, 0.35, 0.75) * (1 - ramp(t, 1.8, 1.97));
-  const check = ramp(t, 1.95, 2.3, EO);
+  // ícones dos softwares: giram EM VOLTA da tecla (raio maior que ela) e entram por trás, um a um
+  const NI = TOOLS.length;
+  const hitAt = (i: number) => 1.6 + (i / NI) * 0.5;
+  const spin = -Math.PI / 2 + t * 1.55 + 1.1 * ramp(t, 1.35, 2.2, EI);
+  const hits = TOOLS.reduce((a, _, i) => a + Math.exp(-Math.pow((t - hitAt(i) - 0.03) / 0.045, 2)), 0);
+  const check = ramp(t, 2.13, 2.45, BACK);
+  const KS = lerp(0.35, 0.74, ramp(t, 0, 0.6, BACK));
 
   // campo de comentário, cursor, digitação e envio
   const fIn = ramp(t, 3.5, 3.9, EO);
@@ -45,26 +49,36 @@ export const S8Final: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ background: LIGHT, fontFamily: "Inter", color: INK_L }}>
-      <Stage3D blur={(1 - kIn) * 12 + kOut * 16} shiftY={0} envI={0.6}>
-        {kOut < 0.99 && <KeyCap glass s={lerp(0.6, 0.95, kIn) * (1 - kOut * 0.3)} rx={0.32 + 0.04 * Math.sin(t * 1.4)} ry={-0.28 + 0.1 * Math.sin(t * 0.9)} y={KY + kOut * 1.2} />}
-      </Stage3D>
-
-      {ICONS.map((ic, i) => {
-        const a = (i / 4) * Math.PI * 2 + t * 1.8;
+      {/* sombra e ícones ficam ATRÁS da camada 3D: nunca passam na frente da tecla */}
+      <div style={{ position: "absolute", left: W / 2 - 330, top: keyCy + 262, width: 660, height: 120, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.08) 45%, rgba(0,0,0,0) 70%)", opacity: kIn * (1 - kOut) }} />
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+        <circle cx={W / 2} cy={keyCy} r={440 * ramp(t, 0.1, 0.7, EO)} fill="none" stroke="#0b0b0b" strokeWidth={2.5} strokeDasharray="3 15" strokeLinecap="round" opacity={0.4 * ramp(t, 0.1, 0.5) * (1 - ramp(t, 1.7, 2.1))} transform={`rotate(${t * 40} ${W / 2} ${keyCy})`} />
+        <Impact t={t} at={2.13} x={W / 2} y={keyCy} r={330} len={190} n={22} w={9} color={INK_L} />
+      </svg>
+      {TOOLS.map((_, i) => {
+        const k = ramp(t, 0.18 + i * 0.055, 0.62 + i * 0.055, BACK);
+        const go = ramp(t, hitAt(i) - 0.3, hitAt(i), EI);
+        const r = 440 * k * (1 - go);
+        const a = (i / NI) * Math.PI * 2 + spin;
+        if (k <= 0 || go >= 1) return null;
         return (
-          <div key={i} style={{ position: "absolute", left: W / 2 + Math.cos(a) * orbitR - 60, top: keyCy + Math.sin(a) * orbitR * 0.55 - 60, width: 120, height: 120, borderRadius: 60, background: "#141416", color: "#f5f5f5", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 50, fontWeight: 900, opacity: iconsOp, transform: `scale(${0.5 + 0.5 * (orbitR / 380)})`, boxShadow: "0 14px 30px rgba(0,0,0,0.25)" }}>
-            {ic}
+          <div key={i} style={{ position: "absolute", left: W / 2 + Math.cos(a) * r - 68, top: keyCy + Math.sin(a) * r - 68, transform: `scale(${Math.max(0, k) * (1 - 0.45 * go)})` }}>
+            <ToolIcon i={i} size={136} />
           </div>
         );
       })}
 
+      <Stage3D blur={kOut * 16} studio={{ intensity: 0.9, rot: 0.55 - t * 0.5, tilt: 0.2, base: 0.3 }}>
+        {kOut < 0.99 && <KeyCap white s={KS * (1 + 0.045 * hits) * (1 - kOut * 0.3)} sq={0.09 * Math.exp(-Math.pow((t - 2.17) / 0.07, 2))} rx={0.2 + 0.05 * Math.sin(t * 1.4)} ry={-0.3 + 0.18 * Math.sin(t * 1.1)} rz={0.03 * Math.sin(t * 1.3)} y={KY + kOut * 1.2} />}
+      </Stage3D>
+
       {check > 0 && kOut < 1 && (
-        <div style={{ position: "absolute", left: W / 2 + 150, top: keyCy - 230, width: 110, height: 110, borderRadius: 55, background: "#0b0b0b", display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${check})`, opacity: 1 - kOut, boxShadow: "0 10px 24px rgba(0,0,0,0.3)" }}>
+        <div style={{ position: "absolute", left: W / 2 + 165, top: keyCy - 265, width: 110, height: 110, borderRadius: 55, background: "#0b0b0b", display: "flex", alignItems: "center", justifyContent: "center", transform: `scale(${check})`, opacity: 1 - kOut, boxShadow: "0 10px 24px rgba(0,0,0,0.3)" }}>
           <svg width={56} height={56} viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
       )}
 
-      <Txt t={t} text="Pronto pra usar." tin={2.1} tout={3.3} size={130} y={260} color={INK_L} />
+      <Txt t={t} text="Pronto pra usar." tin={2.2} tout={3.3} size={130} y={260} color={INK_L} />
 
       {/* campo de comentário */}
       {fIn > 0 && fOut < 1 && (

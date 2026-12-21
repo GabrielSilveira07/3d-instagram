@@ -12,15 +12,15 @@ from scipy.signal import butter, resample, sosfilt
 SR = 44100
 BEAT = 0.53252
 SONG_OFFSET = 0.0281  # 1ª batida da faixa
-SCENE_BEATS = [11, 12, 13, 8, 30, 8, 8, 12]
-FPS = 30
+SCENE_BEATS = [11, 12, 13, 8, 30, 8, 8, 8, 12]
+FPS = 60
 STARTS = []
 acc = 0
 for b in SCENE_BEATS:
     STARTS.append(round(acc * BEAT * FPS) / FPS)
     acc += b
 END = round(acc * BEAT * FPS) / FPS
-S1, S2, S3, S4, S5, S6, S7, S8 = STARTS
+S1, S2, S3, S4, S5, S6, S7, S7B, S8 = STARTS
 DUR = END
 N = int(SR * DUR)
 out = np.zeros((N, 2))
@@ -36,7 +36,7 @@ def load(path):
 
 
 S = {k: load(f"sfx/eleven/{k:02d}.wav") for k in range(1, 13)}
-WH, POP, TICK, BOOM, RISE, SWELL = S[12], S[8], S[10], S[6], S[7], S[11]
+WH, POP, TICK, BOOM, RISE, SWELL = S[12], S[8], S[10], S[6] * 0.6, S[7], S[11]  # grave geral mais baixo
 
 
 def pitch(x, semis):
@@ -80,6 +80,11 @@ place(o + 4.35, POP, 0.3, semis=-6)
 place(o + 4.85, RISE, 0.55)
 place(o + 5.72, BOOM, 0.65, semis=-2)
 
+# foco travando na lente
+place(o + 1.62, WH, 0.18, semis=6, cut=0.35)
+place(o + 2.0, TICK, 0.4, semis=4)
+place(o + 2.1, TICK, 0.45, semis=7)
+
 # ---------- S2 prompt
 o = S2
 place(o + 0.0, POP, 0.35, semis=-4)
@@ -99,9 +104,12 @@ place(o + 5.75, WH, 0.3, semis=-2)
 # ---------- S3 palavras, relógio e "Profissional"
 o = S3
 place(o + 0.05, WH, 0.3)
-for i, tt in enumerate((1.45, 1.7, 1.95)):
-    place(o + tt, POP, 0.35, semis=i * 2)
-place(o + 2.45, POP, 0.35, semis=-3)
+# bola quicando em cada palavra, na batida
+for i, tt in enumerate((1.065, 1.598, 2.13)):
+    place(o + tt, POP, 0.5, semis=i * 2, pan=-0.35 + i * 0.35)
+    place(o + tt, BOOM, 0.3, semis=7, cut=0.25)
+    place(o + tt + 0.05, WH, 0.12, semis=7, cut=0.3)
+place(o + 2.5, POP, 0.35, semis=7)
 # ponteiro: tique-taque que acelera e freia
 for k in range(13):
     tt = 2.6 + 0.85 * (1 - (1 - k / 13) ** 1.6)
@@ -136,8 +144,8 @@ place(S5, load("sfx/dinheiro_nobed.wav"), 0.95)
 o = S6
 place(o + 0.0, WH, 0.25, semis=-2)
 place(o + 0.15, WH, 0.35, semis=-5)
-place(o + 0.9, S[3], 0.6, semis=-8)
-place(o + 0.92, BOOM, 0.5, semis=2)
+place(o + 0.52, S[3], 0.45, semis=-10)
+place(o + 0.53, BOOM, 0.6, semis=2)
 place(o + 0.75, POP, 0.25)
 place(o + 1.05, POP, 0.2, semis=-3)
 place(o + 2.55, TICK, 0.5, semis=-6)
@@ -155,13 +163,32 @@ place(o + 2.9, WH, 0.25, semis=-2)
 place(o + 3.1, RISE, 0.5)
 place(o + 3.75, SWELL, 0.55)
 
+# ---------- S7b cortes em meia batida
+o = S7B
+HB = BEAT / 2
+for i in range(10):
+    place(o + i * HB, TICK, 0.5, semis=-5 + (i % 4) * 2, pan=(-1) ** i * 0.25)
+    place(o + i * HB, WH, 0.24, semis=[2, 5, 0, 7][i % 4], cut=0.24, pan=(-1) ** i * 0.3)
+    if i % 2 == 0:
+        place(o + i * HB, BOOM, 0.32, semis=5, cut=0.3)
+place(o + 7 * HB, S[4], 0.3)
+o += 10 * HB
+place(o + 0.05, WH, 0.35, semis=-2)
+place(o + 0.53, POP, 0.5, semis=5)
+place(o + 0.53, BOOM, 0.35, semis=5, cut=0.35)
+place(o + 0.8, POP, 0.25, semis=8)
+place(o + 1.1, SWELL, 0.5)
+
 # ---------- S8 final
 o = S8
 place(o + 0.0, WH, 0.3)
-place(o + 0.35, WH, 0.25, semis=3)
-place(o + 1.35, RISE, 0.4, cut=0.6)
-place(o + 1.95, POP, 0.45, semis=4)
-place(o + 1.97, SWELL, 0.25, cut=0.5)
+for i in range(6):
+    place(o + 0.2 + i * 0.055, POP, 0.2, semis=i * 2, pan=np.sin(i))  # ícones surgem em volta
+    place(o + 1.6 + i / 6 * 0.5, POP, 0.32, semis=i * 2 - 2, pan=0.6 * np.cos(i))  # e entram na tecla
+place(o + 1.25, RISE, 0.35, cut=0.9)
+place(o + 2.13, POP, 0.5, semis=7)
+place(o + 2.13, BOOM, 0.4, semis=5, cut=0.4)
+place(o + 2.15, SWELL, 0.22, cut=0.5)
 place(o + 2.1, POP, 0.25)
 place(o + 3.3, WH, 0.3, semis=-2)
 place(o + 3.5, POP, 0.25, semis=-2)
@@ -224,7 +251,7 @@ mus[int(v0 * SR) : int(v1 * SR)] = mus[int(v0 * SR) : int(v1 * SR)] * (1 - w)[:,
 mus *= np.clip((DUR - tm) / 1.0, 0, 1)[:, None]
 out[: len(mus)] += 0.5 * mus
 
-# ---------- graves amplificados no trecho do alto-falante
+# ---------- graves contidos no trecho do alto-falante
 b0, b1 = S5 + 8.4, S5 + 10.7
 i0, i1 = int(b0 * SR), int(b1 * SR)
 lowb = butter(2, 110, btype="lowpass", fs=SR, output="sos")
@@ -234,7 +261,7 @@ env = np.ones(i1 - i0)
 fe = int(0.3 * SR)
 env[:fe] = np.linspace(0, 1, fe)
 env[-fe:] = np.linspace(1, 0, fe)
-out[i0:i1] = blk + 2.8 * sub * env[:, None]
+out[i0:i1] = blk - 0.3 * sub * env[:, None]
 
 # ---------- master
 sos = butter(2, 10000, btype="lowpass", fs=SR, output="sos")

@@ -4,6 +4,7 @@ import { continueRender, delayRender, Easing } from "remotion";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Studio } from "./studio";
 import { EffectComposer, Bloom, Noise } from "@react-three/postprocessing";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/700.css";
@@ -45,7 +46,7 @@ export function fx(t: number, tin: number, tout?: number, dy = 40) {
   } as React.CSSProperties;
 }
 
-const Rig: React.FC<{ camZ: number; envI: number }> = ({ camZ, envI }) => {
+const Rig: React.FC<{ camZ: number; envI: number; shiftY: number }> = ({ camZ, envI, shiftY }) => {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -59,6 +60,7 @@ const Rig: React.FC<{ camZ: number; envI: number }> = ({ camZ, envI }) => {
   camera.fov = FOV;
   camera.position.set(0, 0, camZ);
   camera.lookAt(0, 0, 0);
+  camera.setViewOffset(W, H, 0, shiftY, W, H);
   camera.updateProjectionMatrix();
   return null;
 };
@@ -70,11 +72,13 @@ export const Stage3D: React.FC<{
   bloom?: number;
   blur?: number;
   shiftY?: number;
+  studio?: { intensity?: number; rot?: number; tilt?: number; base?: number };
   children: React.ReactNode;
-}> = ({ camZ = 10, envI = 0.45, bloom = 0.2, blur = 0, shiftY = 0, children }) => (
-  <div style={{ position: "absolute", left: 0, top: -shiftY, width: W, height: H, filter: blur > 0.1 ? `blur(${blur}px)` : undefined }}>
+}> = ({ camZ = 10, envI = 0.45, bloom = 0.2, blur = 0, shiftY = 0, studio, children }) => (
+  <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, filter: blur > 0.1 ? `blur(${blur}px)` : undefined }}>
     <ThreeCanvas width={W} height={H} gl={{ alpha: true, antialias: true }}>
-      <Rig camZ={camZ} envI={envI} />
+      <Rig camZ={camZ} envI={envI} shiftY={shiftY} />
+      {studio && <Studio {...studio} />}
       <ambientLight intensity={0.25} />
       <directionalLight position={[5, 1.5, 4]} intensity={1.0} />
       <directionalLight position={[-4, 2, -3]} intensity={1.0} />
@@ -186,7 +190,7 @@ export const Drift: React.FC<{ t: number; children: React.ReactNode; amp?: numbe
     style={{
       position: "absolute",
       inset: 0,
-      transform: `translate(${7 * amp * Math.sin(t * 0.9)}px, ${6 * amp * Math.sin(t * 0.7 + 1)}px) scale(${1.03 + 0.012 * amp * Math.sin(t * 0.55)}) rotate(${0.3 * amp * Math.sin(t * 0.6)}deg)`,
+      transform: `translate(${7 * amp * Math.sin(t * 0.9)}px, ${6 * amp * Math.sin(t * 0.7 + 1)}px) scale(${1.045 + 0.012 * amp * Math.sin(t * 0.55)}) rotate(${0.3 * amp * Math.sin(t * 0.6)}deg)`,
     }}
   >
     {children}

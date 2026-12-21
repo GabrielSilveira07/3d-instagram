@@ -2,18 +2,22 @@ import React, { useMemo } from "react";
 import { AbsoluteFill, Easing, useCurrentFrame } from "remotion";
 import { EI, EIO, EO, FPS, H, lerp, ramp, W } from "../dinheiro/anim";
 import { Txt } from "../dinheiro/Txt";
-import { DARK, INK_D } from "./common";
+import { INK_D } from "./common";
+import { ballAt, Impact, Slam } from "./motion";
 
 const BACK = Easing.bezier(0.34, 1.7, 0.64, 1);
 const FLIP = Easing.bezier(0.3, 1.45, 0.5, 1);
 
-// Palavra com pulo: cresce além do tamanho e assenta
-const Jump: React.FC<{ t: number; tin: number; tout: number; text: string }> = ({ t, tin, tout, text }) => {
-  const k = ramp(t, tin, tin + 0.42, BACK);
-  const v = ramp(t, tin, tin + 0.22, EO);
-  const o = ramp(t, tout, tout + 0.28, EI);
+// Batidas em que a bola toca cada palavra
+const HITS = [1.065, 1.598, 2.13];
+// Palavra carimbada pela bola: brota da base, amassa no toque e sai para cima
+const Stamp: React.FC<{ t: number; i: number; text: string }> = ({ t, i, text }) => {
+  const at = HITS[i] - 0.05;
+  const k = ramp(t, at, at + 0.38, BACK);
+  const o = ramp(t, 2.5 + i * 0.03, 2.74 + i * 0.03, EI);
+  const dent = Math.exp(-Math.pow((t - HITS[i] - 0.03) / 0.045, 2));
   return (
-    <span style={{ display: "inline-block", margin: "0 18px", opacity: t < tin ? 0 : v * (1 - o), transform: `translateY(${(1 - v) * -70 - o * 40}px) scale(${Math.max(0.01, k)})`, filter: `blur(${(1 - v) * 10 + o * 12}px)` }}>
+    <span style={{ display: "inline-block", margin: "0 18px", transformOrigin: "50% 86%", opacity: t < at ? 0 : 1 - o, transform: `translateY(${-o * 90}px) scale(${1 + dent * 0.12}, ${Math.max(0.01, k) * (1 - dent * 0.28) + o * 0.5})`, filter: `blur(${o * 12}px)` }}>
       {text}
     </span>
   );
@@ -58,22 +62,29 @@ export const S3Words: React.FC = () => {
   const t = useCurrentFrame() / FPS;
 
   // posição do ponto de "tempo." dentro da linha centralizada
-  const dotX0 = useMemo(() => {
+  const { dotX0, wx } = useMemo(() => {
     const f = "900 150px Inter";
     const ws = ["no", "seu", "tempo"].map((w) => measure(w, f, -5) + 36);
     const dotW = measure(".", f, -5);
     const total = ws.reduce((a, b) => a + b, 0) + dotW;
-    return W / 2 - total / 2 + ws.reduce((a, b) => a + b, 0) - 18 + dotW / 2;
+    const x0 = W / 2 - total / 2;
+    return { dotX0: x0 + ws.reduce((a, b) => a + b, 0) - 18 + dotW / 2, wx: ws.map((w, i) => x0 + ws.slice(0, i).reduce((a, b) => a + b, 0) + w / 2) };
   }, []);
   const LINE_Y = 880;
   const dotY0 = LINE_Y + 118;
 
+  // bola: cai, quica em cada palavra e pousa como ponto final
+  const TOP = LINE_Y + 8;
+  const hops = [{ t: 0.62, x: -60, y: 740, h: 0 }, { t: HITS[0], x: wx[0], y: TOP + 22, h: 110 }, { t: HITS[1], x: wx[1], y: TOP + 22, h: 250 }, { t: HITS[2], x: wx[2], y: TOP - 4, h: 230 }, { t: 2.5, x: dotX0, y: dotY0, h: 170 }];
+  const ball = ballAt(t, hops);
+  const br = lerp(30, 13, ramp(t, 2.13, 2.5, EIO));
+
   // ponto vira relógio: cresce, vai ao centro, ponteiro gira acelerando e freia; achata e some
-  const cg = ramp(t, 2.45, 2.95, EO);
-  const cx = lerp(dotX0, W / 2, ramp(t, 2.45, 2.95, EIO));
-  const cy = lerp(dotY0, 900, ramp(t, 2.45, 2.95, EIO));
+  const cg = ramp(t, 2.52, 3.0, EO);
+  const cx = lerp(dotX0, W / 2, ramp(t, 2.52, 3.0, EIO));
+  const cy = lerp(dotY0, 900, ramp(t, 2.52, 3.0, EIO));
   const cr = lerp(12, 175, cg);
-  const hand = ramp(t, 2.55, 3.45, Easing.bezier(0.6, 0, 0.2, 1)) * 2.25 * 360;
+  const hand = ramp(t, 2.6, 3.45, Easing.bezier(0.6, 0, 0.2, 1)) * 2.25 * 360;
   const cOut = ramp(t, 3.35, 3.62, EI);
 
   // estilos vizinhos: posição contínua do estilo atual (desliza com leve rebote)
@@ -92,19 +103,32 @@ export const S3Words: React.FC = () => {
   const dotY = lerp(1000, H / 2, grow);
 
   return (
-    <AbsoluteFill style={{ background: DARK, color: INK_D }}>
-      <Txt t={t} text="Cada palavra" tin={0.05} tout={1.3} size={165} y={830} color={INK_D} />
+    <AbsoluteFill style={{ color: INK_D }}>
+      <Slam t={t} tin={0.02} tout={2.5} text="Cada palavra" size={158} y={440} W={W} color={INK_D} />
       <div style={{ position: "absolute", top: LINE_Y, width: W, textAlign: "center", fontFamily: "Inter", fontWeight: 900, fontSize: 150, letterSpacing: -5, lineHeight: 1 }}>
-        <Jump t={t} tin={1.45} tout={2.45} text="no" />
-        <Jump t={t} tin={1.7} tout={2.45} text="seu" />
-        <Jump t={t} tin={1.95} tout={2.45} text="tempo" />
-        <span style={{ display: "inline-block", marginLeft: -18, opacity: t < 1.95 || t > 2.47 ? 0 : 1 }}>.</span>
+        <Stamp t={t} i={0} text="no" />
+        <Stamp t={t} i={1} text="seu" />
+        <Stamp t={t} i={2} text="tempo" />
+        <span style={{ display: "inline-block", marginLeft: -18, opacity: 0 }}>.</span>
       </div>
+      {t > 0.62 && t < 2.53 && (
+        <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+          {Array.from({ length: 11 }, (_, k) => {
+            const p = ballAt(t - 0.03 - k * 0.026, hops);
+            return t - 0.03 - k * 0.026 < 0.62 ? null : <circle key={k} cx={p.x} cy={p.y} r={5 * (1 - k / 12)} fill={INK_D} opacity={0.55 * (1 - k / 11)} />;
+          })}
+          {HITS.map((h, i) => <Impact key={i} t={t} at={h} x={wx[i]} y={TOP + 24} r={46} len={95} n={9} w={7} half color={INK_D} />)}
+          <g transform={`translate(${ball.x} ${ball.y}) rotate(${ball.hit > 0.3 ? 0 : ball.ang})`}>
+            <ellipse rx={ball.hit > 0.3 ? br * (1 + 0.45 * ball.hit) : br * ball.st} ry={ball.hit > 0.3 ? br * (1 - 0.38 * ball.hit) : br / ball.st} fill={INK_D} />
+          </g>
+        </svg>
+      )}
 
       {/* relógio que nasce do ponto */}
-      {t > 2.44 && cOut < 1 && (
+      {t >= 2.52 && cOut < 1 && (
         <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
           <g transform={`translate(${cx} ${cy}) scale(1 ${1 - cOut * 0.97})`} opacity={1 - cOut * 0.6}>
+            {[0.06, 0.12].map((d, i) => <circle key={d} r={lerp(12, 175, ramp(t - d, 2.52, 3.0, EO)) * (1.14 + i * 0.13)} fill="none" stroke={INK_D} strokeWidth={5 - i * 2} opacity={(0.35 - i * 0.15) * (1 - ramp(t, 2.9, 3.3))} />)}
             <circle r={cr} fill={cg < 0.15 ? INK_D : "rgba(255,255,255,0.04)"} stroke={INK_D} strokeWidth={lerp(0, 10, cg)} />
             {cg > 0.3 &&
               Array.from({ length: 12 }, (_, i) => {

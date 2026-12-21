@@ -1,6 +1,6 @@
 import { Easing, interpolate } from "remotion";
 
-export const FPS = 30;
+export const FPS = 60;
 export const DURATION_S = 16;
 export const W = 1080;
 export const H = 1920;

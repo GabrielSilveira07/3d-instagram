@@ -10,6 +10,7 @@ import { camZAt, EI, EIO, EO, FPS, H, lerp, lightAt, pxPerUnit, ramp, W } from "
 import { Scene, speakerScale } from "./Scene";
 import { Txt } from "./Txt";
 import { Wave } from "./Wave";
+import { Impact } from "../full/motion";
 
 const WORD_SIZE = 180;
 const WORD_TOP = 680;
@@ -145,10 +146,10 @@ export const Dinheiro: React.FC = () => {
 
       <div style={{ position: "absolute", left: 0, top: -SHIFT, width: W, height: H }}>
       {/* 3D */}
-      <div style={{ position: "absolute", inset: 0, filter: canvasBlur > 0.1 ? `blur(${canvasBlur}px)` : undefined }}>
+      <div style={{ position: "absolute", left: 0, top: SHIFT, width: W, height: H, filter: canvasBlur > 0.1 ? `blur(${canvasBlur}px)` : undefined }}>
         {t > 7.75 && t < 8.62 ? (
           // giro acelerado da moeda: desfoque de movimento real (várias subamostras do quadro)
-          <CameraMotionBlur samples={10} shutterAngle={220}>
+          <CameraMotionBlur samples={10} shutterAngle={360}>
             <Canvas3D o={o} />
           </CameraMotionBlur>
         ) : (
@@ -227,6 +228,11 @@ export const Dinheiro: React.FC = () => {
 
       <Glint t={t} at={2.15} x={W / 2 + 0.92 * ppu * 0.77} y={H / 2 - SHIFT - 0.15 * ppu - 0.92 * ppu * 0.64} size={150} />
       <Glint t={t} at={7.62} x={W / 2 + 0.92 * 0.48 * ppu * 0.77} y={H / 2 - SHIFT + 0.15 * ppu - 0.92 * 0.48 * ppu * 0.64} size={95} />
+
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0 }}>
+        <Impact t={t} at={3.24} x={W / 2} y={H / 2 - SHIFT + 0.98 * ppu} r={235} len={190} n={11} w={8} half color="#0b0b0b" />
+        <Impact t={t} at={6.2} x={W / 2} y={H / 2 - SHIFT + 0.4 * ppu} r={330} len={300} n={22} w={10} color="#0b0b0b" />
+      </svg>
 
       {/* "dinheiro" */}
       {t < 1.5 && (
