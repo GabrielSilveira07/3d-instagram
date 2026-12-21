@@ -47,7 +47,9 @@ bed = S[1][:N]
 t = np.arange(len(bed)) / SR
 duck = 1 - 0.92 * np.clip((t - 14.05) / 0.25, 0, 1) * (1 - np.clip((t - 15.1) / 0.5, 0, 1))
 bed = bed * duck[:, None] * np.minimum(1, t / 0.6)[:, None]
-out[: len(bed)] += 0.32 * bed
+import os
+if not os.environ.get("NOBED"):
+    out[: len(bed)] += 0.32 * bed
 
 W, POP, TICK = S[12], S[8], S[10]
 
@@ -110,5 +112,5 @@ sos = butter(2, 10000, btype="lowpass", fs=SR, output="sos")
 out = np.stack([sosfilt(sos, out[:, 0]), sosfilt(sos, out[:, 1])], axis=1)
 out = np.tanh(out * 1.2) / 1.2
 out = out / np.max(np.abs(out)) * 0.9
-wavfile.write("sfx/dinheiro_eleven_raw.wav", SR, (out * 32767).astype(np.int16))
+wavfile.write(os.environ.get("OUT", "sfx/dinheiro_eleven_raw.wav"), SR, (out * 32767).astype(np.int16))
 print("ok")

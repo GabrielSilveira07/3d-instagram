@@ -8,7 +8,15 @@ from scipy.io import wavfile
 from scipy.signal import butter, sosfilt, resample
 
 SR = 44100
-DUR = 63.0
+import json
+SYNC = json.load(open("sfx/music/sync.json"))
+OLD, NEW = SYNC["old"], SYNC["new"]
+DUR = NEW[-1]
+
+
+def warp(t):
+    return float(np.interp(t, OLD, NEW))
+
 N = int(SR * DUR)
 out = np.zeros((N, 2))
 
@@ -32,7 +40,7 @@ def pitch(x, semis):
     return resample(x, max(8, int(len(x) / r)), axis=0)
 
 
-def place(t0, x, gain=1.0, pan=0.0, semis=0, cut=None):
+def place(t0, x, gain=1.0, pan=0.0, semis=0, cut=None, raw_time=False):
     x = pitch(x, semis).copy()
     if cut:
         n = int(cut * SR)
@@ -40,7 +48,7 @@ def place(t0, x, gain=1.0, pan=0.0, semis=0, cut=None):
             x = x[:n] * np.linspace(1, 0, n)[:, None] ** 0.5
     x[:, 0] *= np.sqrt(1 - pan)
     x[:, 1] *= np.sqrt(1 + pan)
-    i0 = int(t0 * SR)
+    i0 = int(warp(t0) * SR) if not raw_time else int(t0 * SR)
     i1 = min(N, i0 + len(x))
     if i1 > i0:
         out[i0:i1] += gain * x[: i1 - i0]
@@ -53,25 +61,6 @@ def typing(t0, n, step, gain=0.12):
     for i in range(n):
         place(t0 + i * step + rng.uniform(-0.008, 0.008), TICK, gain, pan=rng.uniform(-0.2, 0.2), semis=int(rng.integers(-2, 3)))
 
-
-# ---------- trilha de fundo em loop (cross-fade), fora da cena Dinheiro, que já tem a sua
-bed = np.zeros((N, 2))
-L = len(S[1])
-xf = int(0.8 * SR)
-pos = 0
-while pos < N:
-    seg = S[1].copy()
-    seg[:xf] *= np.linspace(0, 1, xf)[:, None]
-    seg[-xf:] *= np.linspace(1, 0, xf)[:, None]
-    i1 = min(N, pos + L)
-    bed[pos:i1] += seg[: i1 - pos]
-    pos += L - xf
-t = np.arange(N) / SR
-mute = np.clip((t - 27.6) / 0.4, 0, 1) * (1 - np.clip((t - 43.8) / 0.6, 0, 1))
-mute = np.maximum(mute, np.clip((t - 50.3) / 0.3, 0, 1) * (1 - np.clip((t - 55.2) / 0.6, 0, 1)))
-bed *= (1 - mute)[:, None] * np.minimum(1, t / 0.8)[:, None]
-fade_end = np.clip((63.0 - t) / 1.2, 0, 1)
-out += 0.3 * bed * fade_end[:, None]
 
 # ---------- S1 (0–6)
 place(0.05, WH, 0.35, semis=-3)
@@ -131,7 +120,11 @@ place(o + 4.55, WH, 0.35, semis=-6)
 place(o + 5.25, BOOM, 0.55)
 
 # ---------- Dinheiro (28–44): mixagem já pronta da cena, com trilha própria
-place(28.0, load("sfx/dinheiro_eleven_raw.wav"), 0.95)
+import librosa
+_d = load("sfx/dinheiro_nobed.wav")
+_f = (NEW[5] - NEW[4]) / (OLD[5] - OLD[4])
+_d = np.stack([librosa.effects.time_stretch(_d[:, c].astype(np.float32), rate=1 / _f) for c in (0, 1)], axis=1)
+place(NEW[4], _d, 0.95, raw_time=True)
 
 # ---------- S6 (44–50)
 o = 44
@@ -150,21 +143,6 @@ place(o + 5.4, BOOM, 0.65, semis=-2)
 o = 50
 place(o + 0.0, WH, 0.35, semis=-4)
 place(o + 0.45, TICK, 0.5, semis=-10)  # agulha tocando o disco
-seg = S[1][int(2.0 * SR): int(2.0 * SR) + int(5.0 * SR)].copy()
-hp = butter(2, 120, btype="highpass", fs=SR, output="sos")
-lpv = butter(2, 5500, btype="lowpass", fs=SR, output="sos")
-seg = np.stack([sosfilt(lpv, sosfilt(hp, seg[:, 0])), sosfilt(lpv, sosfilt(hp, seg[:, 1]))], axis=1)
-tt = np.arange(len(seg)) / SR
-seg *= (1 + 0.004 * np.sin(2 * np.pi * 0.55 * tt))[:, None]  # leve wow do prato
-crackle = np.zeros(len(seg))
-idx = rng.integers(0, len(seg), 260)
-crackle[idx] = rng.uniform(-1, 1, 260)
-crackle = sosfilt(butter(2, [1500, 7000], btype="bandpass", fs=SR, output="sos"), crackle)
-seg[:, 0] += 0.9 * crackle
-seg[:, 1] += 0.9 * crackle
-env = np.minimum(1, tt / 0.35) * np.clip((4.85 - tt) / 0.6, 0, 1)
-seg = seg / (np.max(np.abs(seg)) + 1e-9) * env[:, None]
-place(o + 0.5, seg, 0.85)
 place(o + 0.7, POP, 0.2)
 place(o + 0.9, POP, 0.22, semis=2)
 place(o + 4.2, WH, 0.25, semis=-2)
@@ -190,6 +168,46 @@ place(o + 5.6, POP, 0.3, semis=7)
 place(o + 6.15, WH, 0.3, semis=-3)
 place(o + 6.45, WH, 0.4, semis=-7)
 place(o + 6.9, BOOM, 0.6)
+
+# ---------- música (sincronizada: tempo de vídeo = tempo da faixa)
+import subprocess
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "sfx/music/lost_soul.mp3", "-t", str(DUR + 1), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True).stdout
+mus = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)[:N]
+mus = mus / (np.max(np.abs(mus)) + 1e-9)
+tm = np.arange(len(mus)) / SR
+
+# pausa: a música para com efeito de fita e volta na batida em que a tecla cai
+p0 = warp(42.05)
+p1 = NEW[5]
+i0, ilen = int(p0 * SR), int(0.5 * SR)
+pos = i0 + np.cumsum(np.clip(1 - np.arange(ilen) / ilen, 0, 1) ** 1.3)
+stop = np.stack([np.interp(pos, np.arange(len(mus)), mus[:, c]) for c in (0, 1)], axis=1) * np.linspace(1, 0, ilen)[:, None] ** 0.5
+mus[i0 : i0 + ilen] = stop
+mus[i0 + ilen : int(p1 * SR)] = 0
+fi = int(0.04 * SR)
+mus[int(p1 * SR) : int(p1 * SR) + fi] *= np.linspace(0, 1, fi)[:, None]
+
+# vinil: a mesma música passa a soar como toca-discos
+v0, v1 = NEW[6] + 0.45, NEW[7] - 0.2
+seg = mus[int(v0 * SR) : int(v1 * SR)].copy()
+hp = butter(2, 140, btype="highpass", fs=SR, output="sos")
+lpv = butter(2, 4800, btype="lowpass", fs=SR, output="sos")
+seg = np.stack([sosfilt(lpv, sosfilt(hp, seg[:, c])) for c in (0, 1)], axis=1)
+ts = np.arange(len(seg)) / SR
+crackle = np.zeros(len(seg))
+idx = rng.integers(0, len(seg), 240)
+crackle[idx] = rng.uniform(-1, 1, 240)
+crackle = sosfilt(butter(2, [1500, 7000], btype="bandpass", fs=SR, output="sos"), crackle)
+seg = seg / (np.max(np.abs(seg)) + 1e-9) * 0.9 + 0.5 * crackle[:, None]
+xf = int(0.15 * SR)
+w = np.ones(len(seg))
+w[:xf] = np.linspace(0, 1, xf)
+w[-xf:] = np.linspace(1, 0, xf)
+mus[int(v0 * SR) : int(v1 * SR)] = mus[int(v0 * SR) : int(v1 * SR)] * (1 - w)[:, None] + seg * w[:, None]
+
+# fim: fade
+mus *= np.clip((DUR - tm) / 1.1, 0, 1)[:, None]
+out[: len(mus)] += 0.5 * mus
 
 # ---------- master
 sos = butter(2, 10000, btype="lowpass", fs=SR, output="sos")
