@@ -174,6 +174,7 @@ import subprocess
 raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "sfx/music/lost_soul.mp3", "-t", str(DUR + 1), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True).stdout
 mus = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)[:N]
 mus = mus / (np.max(np.abs(mus)) + 1e-9)
+mus_orig = mus.copy()
 tm = np.arange(len(mus)) / SR
 
 # pausa: a música para com efeito de fita e volta na batida em que a tecla cai
@@ -184,8 +185,23 @@ pos = i0 + np.cumsum(np.clip(1 - np.arange(ilen) / ilen, 0, 1) ** 1.3)
 stop = np.stack([np.interp(pos, np.arange(len(mus)), mus[:, c]) for c in (0, 1)], axis=1) * np.linspace(1, 0, ilen)[:, None] ** 0.5
 mus[i0 : i0 + ilen] = stop
 mus[i0 + ilen : int(p1 * SR)] = 0
-fi = int(0.04 * SR)
-mus[int(p1 * SR) : int(p1 * SR) + fi] *= np.linspace(0, 1, fi)[:, None]
+RL = 0.55  # ~1 batida
+j1 = int(p1 * SR)
+jl = int(RL * SR)
+speed = (np.arange(jl) / jl) ** 1.2
+posr = j1 - np.cumsum(speed[::-1])[::-1]  # termina exatamente no ponto da faixa em p1
+ret = np.stack([np.interp(posr, np.arange(len(mus_orig)), mus_orig[:, c]) for c in (0, 1)], axis=1)
+ramp_v = np.linspace(0, 1, jl) ** 1.6  # começa bem baixo e cresce de forma contínua até a batida
+lp_r = butter(2, 700, btype="lowpass", fs=SR, output="sos")
+ret_lp = np.stack([sosfilt(lp_r, ret[:, c]) for c in (0, 1)], axis=1)
+ret = ret_lp * (1 - ramp_v)[:, None] + ret * ramp_v[:, None]
+mus[j1 - jl : j1] = ret * ramp_v[:, None]
+# primeiros instantes após a batida: filtro termina de abrir sem degrau
+ja = int(0.35 * SR)
+tail = mus[j1 : j1 + ja].copy()
+tail_lp = np.stack([sosfilt(butter(2, 2500, btype="lowpass", fs=SR, output="sos"), tail[:, c]) for c in (0, 1)], axis=1)
+k2 = np.linspace(0, 1, ja)[:, None]
+mus[j1 : j1 + ja] = tail_lp * (1 - k2) + tail * k2
 
 # vinil: a mesma música passa a soar como toca-discos
 v0, v1 = NEW[6] + 0.45, NEW[7] - 0.2
@@ -208,6 +224,18 @@ mus[int(v0 * SR) : int(v1 * SR)] = mus[int(v0 * SR) : int(v1 * SR)] * (1 - w)[:,
 # fim: fade
 mus *= np.clip((DUR - tm) / 1.1, 0, 1)[:, None]
 out[: len(mus)] += 0.5 * mus
+
+# ---------- graves amplificados no trecho do alto-falante
+b0, b1 = warp(28 + 8.4), warp(28 + 10.7)
+i0, i1 = int(b0 * SR), int(b1 * SR)
+lowb = butter(2, 110, btype="lowpass", fs=SR, output="sos")
+blk = out[i0:i1]
+sub = np.stack([sosfilt(lowb, blk[:, c]) for c in (0, 1)], axis=1)
+env = np.ones(i1 - i0)
+fe = int(0.3 * SR)
+env[:fe] = np.linspace(0, 1, fe)
+env[-fe:] = np.linspace(1, 0, fe)
+out[i0:i1] = blk + 2.8 * sub * env[:, None]  # realce forte abaixo de 110 Hz
 
 # ---------- master
 sos = butter(2, 10000, btype="lowpass", fs=SR, output="sos")
