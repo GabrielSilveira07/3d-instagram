@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
-import { continueRender, delayRender } from "remotion";
+import { continueRender, delayRender, Easing } from "remotion";
 import { useThree } from "@react-three/fiber";
 import { ThreeCanvas } from "@remotion/three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -9,7 +9,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/900.css";
 import "@fontsource/caveat/700.css";
-import { EI, EO, FOV, H, ramp, W } from "../dinheiro/anim";
+import { EI, EO, FOV, H, ramp, rnd, W } from "../dinheiro/anim";
 
 export const DARK = "radial-gradient(circle at 50% 42%, #2b2b2b 0%, #0d0d0d 55%, #040404 100%)";
 export const LIGHT = "radial-gradient(circle at 50% 42%, #ffffff 0%, #ededed 55%, #d2d2d2 100%)";
@@ -115,3 +115,74 @@ export function textTexture(lines: { text: string; font: string; y: number; colo
   tex.anisotropy = 8;
   return tex;
 }
+
+// Ponto no contorno de um retângulo arredondado, sentido horário a partir de (r, 0). u em [0,1).
+function rrPoint(u: number, w: number, h: number, r: number) {
+  r = Math.min(r, w / 2, h / 2);
+  const sw = w - 2 * r, sh = h - 2 * r, arc = (Math.PI * r) / 2;
+  const P = 2 * sw + 2 * sh + 4 * arc;
+  let d = (((u % 1) + 1) % 1) * P;
+  const seg = (len: number) => (d <= len ? true : ((d -= len), false));
+  if (seg(sw)) return [r + d, 0];
+  if (seg(arc)) { const a = -Math.PI / 2 + d / r; return [w - r + r * Math.cos(a), r + r * Math.sin(a)]; }
+  if (seg(sh)) return [w, r + d];
+  if (seg(arc)) { const a = d / r; return [w - r + r * Math.cos(a), h - r + r * Math.sin(a)]; }
+  if (seg(sw)) return [w - r - d, h];
+  if (seg(arc)) { const a = Math.PI / 2 + d / r; return [r + r * Math.cos(a), h - r + r * Math.sin(a)]; }
+  if (seg(sh)) return [0, h - r - d];
+  const a = Math.PI + d / r;
+  return [r + r * Math.cos(a), r + r * Math.sin(a)];
+}
+
+const ELASTIC = Easing.bezier(0.3, 1.32, 0.55, 1); // volta contínua que passa um pouco do ponto e assenta
+
+// Borda fina com brilho que percorre o contorno no sentido horário (entra com elástico e segue derivando).
+// O ponto de partida é sorteado por "seed". tin = quando o rótulo aparece; o brilho entra um tempo depois.
+export const GlowBorder: React.FC<{
+  t: number; w: number; h: number; r: number; tin: number; seed: number; light?: boolean; delay?: number; op?: number;
+}> = ({ t, w, h, r, tin, seed, light = false, delay = 0.45, op = 1 }) => {
+  const t0 = tin + delay;
+  const vis = ramp(t, t0, t0 + 0.35, EO) * op;
+  const start = rnd(seed, 7);
+  const lap = ELASTIC(Math.min(1, Math.max(0, (t - t0) / 1.8)));
+  const drift = Math.max(0, t - t0 - 1.8) * 0.06;
+  const u = start + lap + drift;
+  const [px, py] = rrPoint(u, w, h, r);
+  const core = light ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.95)";
+  const base = light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.16)";
+  const L = 0.12;
+  // a faixa termina no ponto do brilho (cauda atrás, no sentido do movimento)
+  const off = -(u - L);
+  return (
+    <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
+      <defs>
+        <radialGradient id={`gb${seed}`}>
+          <stop offset="0%" stopColor={light ? "#000" : "#fff"} stopOpacity={light ? 0.18 : 0.55} />
+          <stop offset="100%" stopColor={light ? "#000" : "#fff"} stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={base} strokeWidth={1.5} />
+      {vis > 0.01 && (
+        <g opacity={vis}>
+          <circle cx={px} cy={py} r={Math.min(90, h * 0.9)} fill={`url(#gb${seed})`} />
+          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={5} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} style={{ filter: "blur(4px)" }} opacity={0.7} />
+          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={1.6} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} />
+          <circle cx={px} cy={py} r={3.5} fill={light ? "#111" : "#fff"} style={{ filter: "blur(1px)" }} />
+        </g>
+      )}
+    </svg>
+  );
+};
+
+// Deriva contínua de câmera: nunca deixa o quadro parado
+export const Drift: React.FC<{ t: number; children: React.ReactNode; amp?: number }> = ({ t, children, amp = 1 }) => (
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      transform: `translate(${7 * amp * Math.sin(t * 0.9)}px, ${6 * amp * Math.sin(t * 0.7 + 1)}px) scale(${1.03 + 0.012 * amp * Math.sin(t * 0.55)}) rotate(${0.3 * amp * Math.sin(t * 0.6)}deg)`,
+    }}
+  >
+    {children}
+  </div>
+);

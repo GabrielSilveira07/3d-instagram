@@ -16,8 +16,9 @@ export const Txt: React.FC<{
   if (t < tin - 0.05) return null;
   if (tout !== undefined && t > tout + 0.6) return null;
   const chars = [...text];
+  const hold = Math.min(3, Math.max(0, t - tin - 0.5));
   return (
-    <div style={{ position: "absolute", left: 0, width: W, top: y, textAlign: "center" }}>
+    <div style={{ position: "absolute", left: 0, width: W, top: y, textAlign: "center", transform: `translateY(${-hold * 7}px) scale(${1 + hold * 0.012})` }}>
       <span
         style={{
           fontFamily: "Inter",

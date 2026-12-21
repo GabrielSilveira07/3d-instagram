@@ -1,8 +1,8 @@
 import React from "react";
-import { AbsoluteFill, Sequence } from "remotion";
+import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { FPS } from "../dinheiro/anim";
 import { Dinheiro } from "../dinheiro/Dinheiro";
-import { useFonts } from "./common";
+import { Drift, useFonts } from "./common";
 import { S1Hook } from "./S1Hook";
 import { S2Prompt } from "./S2Prompt";
 import { S3Words } from "./S3Words";
@@ -23,6 +23,15 @@ export const SCENES: [React.FC, number][] = [
   [S8Final, 7], // branco → tecla de vidro → comentário → notificação → preto (loop)
 ];
 
+const Drifting: React.FC<{ C: React.FC }> = ({ C }) => {
+  const t = useCurrentFrame() / FPS;
+  return (
+    <Drift t={t}>
+      <C />
+    </Drift>
+  );
+};
+
 export const FULL_DURATION = SCENES.reduce((a, [, d]) => a + d, 0) * FPS;
 
 export const FullTest: React.FC = () => {
@@ -34,7 +43,7 @@ export const FullTest: React.FC = () => {
       {SCENES.map(([C, d], i) => {
         const seq = (
           <Sequence key={i} from={from} durationInFrames={d * FPS}>
-            <C />
+            <Drifting C={C} />
           </Sequence>
         );
         from += d * FPS;

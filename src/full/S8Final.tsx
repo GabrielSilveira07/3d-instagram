@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { EI, EIO, EO, FPS, H, lerp, pxPerUnit, ramp, W } from "../dinheiro/anim";
 import { Txt } from "../dinheiro/Txt";
-import { Cursor, fx, INK_L, LIGHT, Stage3D } from "./common";
+import { Cursor, fx, GlowBorder, INK_L, LIGHT, Stage3D } from "./common";
 import { KeyCap } from "./S6Key";
 
 const ICONS = ["Aa", "∿", "♪", "◆"];
@@ -68,7 +68,8 @@ export const S8Final: React.FC = () => {
 
       {/* campo de comentário */}
       {fIn > 0 && fOut < 1 && (
-        <div style={{ position: "absolute", left: W / 2 - 430, top: FY - 64, width: 860, height: 128, borderRadius: 64, background: "#ffffff", border: "2px solid #d4d4d4", boxShadow: "0 24px 60px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", paddingLeft: 52, fontSize: 48, ...fx(t, 4.1, 5.35, 30) }}>
+        <div style={{ position: "absolute", left: W / 2 - 430, top: FY - 64, width: 860, height: 128, borderRadius: 64, background: "#ffffff", boxShadow: "0 24px 60px rgba(0,0,0,0.12)", display: "flex", alignItems: "center", paddingLeft: 52, fontSize: 48, ...fx(t, 4.1, 5.35, 30) }}>
+          <GlowBorder t={t} w={860} h={128} r={64} tin={4.1} seed={3} light />
           {typed.length ? <span style={{ fontWeight: 900, letterSpacing: 1 }}>{typed}</span> : <span style={{ color: "#a0a0a0", fontWeight: 500 }}>Comenta...</span>}
           <div style={{ position: "absolute", right: 20, top: 20, width: 88, height: 88, borderRadius: 44, background: "#0b0b0b", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <svg width={38} height={38} viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -79,7 +80,8 @@ export const S8Final: React.FC = () => {
 
       {/* notificação */}
       {nIn > 0 && (
-        <div style={{ position: "absolute", left: NX, top: NY, width: NW, height: NH, borderRadius: lerp(48, 75, nToDot), background: "rgba(22,22,24,0.94)", boxShadow: "0 30px 80px rgba(0,0,0,0.3)", overflow: "hidden" }}>
+        <div style={{ position: "absolute", left: NX, top: NY, width: NW, height: NH, borderRadius: lerp(48, 75, nToDot), background: "rgba(22,22,24,0.94)", boxShadow: "0 30px 80px rgba(0,0,0,0.3)" }}>
+          <GlowBorder t={t} w={NW} h={NH} r={lerp(48, 75, nToDot)} tin={5.45} seed={4} op={1 - nToDot} />
           <div style={{ opacity: 1 - nToDot * 2, display: "flex", alignItems: "center", height: "100%", paddingLeft: 36, color: "#f5f5f5" }}>
             <div style={{ width: 112, height: 112, borderRadius: 28, background: "linear-gradient(135deg,#f5f5f5,#bdbdbd)", color: "#0b0b0b", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 56 }}>M</div>
             <div style={{ marginLeft: 30 }}>

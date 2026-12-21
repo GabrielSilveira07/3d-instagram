@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { EI, EIO, EO, FPS, H, lerp, ramp, rnd, W } from "../dinheiro/anim";
-import { DARK, INK_D } from "./common";
+import { DARK, GlowBorder, INK_D } from "./common";
 
 const PROMPT = "Anima uma moeda girando...";
 
@@ -49,13 +49,11 @@ export const S2Prompt: React.FC = () => {
               filter: `blur(${kShrink * 24}px)`,
               transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${1 - kShrink * 0.75})`,
               background: `linear-gradient(135deg, rgba(255,255,255,${0.1 + 0.06 * kCard}) 0%, rgba(255,255,255,0.03) 60%, rgba(255,255,255,${0.02 + 0.06 * kCard}) 100%), #161618`,
-              border: "1.5px solid rgba(255,255,255,0.18)",
               boxShadow: `0 40px 120px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.25)`,
-              overflow: "hidden",
+              overflow: "visible",
             }}
           >
-            {/* brilho no canto */}
-            <div style={{ position: "absolute", right: -80, top: -80, width: 260, height: 260, borderRadius: 130, background: "radial-gradient(circle, rgba(255,255,255,0.35), rgba(255,255,255,0))", opacity: kCard }} />
+            <GlowBorder t={t} w={fw} h={fh} r={fr} tin={0.3} seed={1} />
             {/* prompt digitado */}
             <div style={{ position: "absolute", left: 52, top: 0, height: 128, display: "flex", alignItems: "center", fontSize: 44, fontWeight: 500, opacity: typingOp * kField, whiteSpace: "pre" }}>
               {typed}
