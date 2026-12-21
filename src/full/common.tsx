@@ -153,9 +153,6 @@ export const GlowBorder: React.FC<{
   const [px, py] = rrPoint(u, w, h, r);
   const core = light ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.62)";
   const base = light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.16)";
-  const L = 0.12;
-  // a faixa termina no ponto do brilho (cauda atrás, no sentido do movimento)
-  const off = -(u - L);
   return (
     <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
       <defs>
@@ -167,10 +164,16 @@ export const GlowBorder: React.FC<{
       <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={base} strokeWidth={1.5} />
       {vis > 0.01 && (
         <g opacity={vis}>
-          <circle cx={px} cy={py} r={Math.min(90, h * 0.9)} fill={`url(#gb${seed})`} />
-          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={5} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} style={{ filter: "blur(4px)" }} opacity={0.4} />
-          <rect x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={1.6} pathLength={1} strokeDasharray={`${L} ${1 - L}`} strokeDashoffset={off} />
-          <circle cx={px} cy={py} r={3} fill={light ? "#111" : "#fff"} opacity={0.7} style={{ filter: "blur(1px)" }} />
+          {/* halo pequeno e quase imperceptível */}
+          <circle cx={px} cy={py} r={26} fill={`url(#gb${seed})`} opacity={0.45} />
+          {/* reflexo: segmentos concêntricos que se apagam nas pontas (mais forte no centro) */}
+          {[
+            [0.11, 0.1, 2.2],
+            [0.065, 0.22, 1.4],
+            [0.03, 0.42, 1.1],
+          ].map(([len, o, sw], i) => (
+            <rect key={i} x={0.75} y={0.75} width={w - 1.5} height={h - 1.5} rx={r} fill="none" stroke={core} strokeWidth={sw} strokeLinecap="round" pathLength={1} strokeDasharray={`${len} ${1 - len}`} strokeDashoffset={-(u - len / 2)} opacity={o / 0.62} />
+          ))}
         </g>
       )}
     </svg>
