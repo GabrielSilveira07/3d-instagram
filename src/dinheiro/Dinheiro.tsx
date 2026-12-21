@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AbsoluteFill, continueRender, delayRender, useCurrentFrame } from "remotion";
+import { AbsoluteFill, continueRender, delayRender, Easing, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
 import "@fontsource/inter/900.css";
 import { camZAt, EI, EIO, EO, FPS, H, lerp, lightAt, pxPerUnit, ramp, W } from "./anim";
-import { Scene, speakerRadiusPx } from "./Scene";
+import { Scene, speakerScale } from "./Scene";
 import { Txt } from "./Txt";
 import { Wave } from "./Wave";
 
@@ -66,15 +66,22 @@ export const Dinheiro: React.FC = () => {
   const oOut = ramp(t, 1.28, 1.42, EI);
 
   // canvas: desfoque no mergulho do alto-falante
-  const canvasBlur = ramp(t, 10.3, 10.68, EI) * 16;
+  const canvasBlur = 0;
+  // playhead nasce do alto-falante de lado e a onda se abre a partir dele
+  const phOp = ramp(t, 10.38, 10.52) * (1 - ramp(t, 12.4, 12.6));
+  const phH = lerp(2 * 1.34 * 1.0 * ppu * 1.1, 520, ramp(t, 10.55, 11.0, EIO));
+  const phW = lerp(22, 3, ramp(t, 10.5, 10.9, EIO));
+  const reveal = ramp(t, 10.55, 11.3, EO);
+  const pull = ramp(t, 10.5, 11.5, EO);
+  const waveTf = `translate(0px, 0px) scale(${lerp(1.35, 1, pull)}) rotate(${lerp(-6, 0, pull)}deg)`;
 
   // anéis do alto-falante
-  const spR = speakerRadiusPx(t, ppu);
-  const spRingOp = ramp(t, 8.6, 9.0) * (1 - ramp(t, 10.15, 10.4, EI));
-  const pulse = [8.9, 9.4, 9.9].reduce((a, b) => a + (t > b ? Math.exp(-(t - b) * 6) : 0), 0);
+  const spR = 1.34 * speakerScale(t) * ppu;
+  const spRingOp = ramp(t, 8.95, 9.3) * (1 - ramp(t, 9.75, 10.05, EI));
+  const pulse = [8.95, 9.45, 9.95].reduce((a, b) => a + (t > b ? Math.exp(-(t - b) * 6) : 0), 0);
 
   // onda (escura e clara)
-  const darkAmp = ramp(t, 10.45, 10.9, EO) * (1 - ramp(t, 12.45, 12.72, EI));
+  const darkAmp = ramp(t, 10.5, 10.8, EO) * (1 - ramp(t, 12.45, 12.72, EI));
   const darkW = 1 - 0.95 * ramp(t, 12.45, 12.72, EI);
   const glow = ramp(t, 12.5, 12.68, EO) * (1 - ramp(t, 12.95, 13.05));
   const lightAmp = ramp(t, 13.0, 13.4, EO) * (1 - ramp(t, 14.0, 14.4, EIO));
@@ -82,12 +89,17 @@ export const Dinheiro: React.FC = () => {
   const wipeR = ramp(t, 12.66, 13.05, EIO) * 1250;
 
   // pausa → colchetes
-  const pk = ramp(t, 14.15, 14.5, EO);
-  const bk = ramp(t, 14.7, 15.1, EIO);
-  const pauseOp = pk * (1 - ramp(t, 15.55, 15.9));
+  const BACK = Easing.bezier(0.34, 1.8, 0.64, 1);
+  const pk = ramp(t, 14.15, 14.55, BACK);
+  const bk = ramp(t, 14.75, 15.15, EIO);
+  const pauseOp = ramp(t, 14.15, 14.25) * (1 - ramp(t, 15.55, 15.9));
+  const land = Math.exp(-Math.pow((t - 14.52) / 0.05, 2)); // amassa ao "pousar"
+  const breathe = 1 + 0.035 * Math.sin((t - 14.55) * 9) * ramp(t, 14.55, 14.65) * (1 - bk);
   const barX = lerp(50, 330, bk);
-  const barH = lerp(260, 200, bk) * pk;
-  const barWd = lerp(58, 14, bk);
+  const barH = lerp(260, 200, bk) * pk * (1 - 0.14 * land) * breathe;
+  const barWd = lerp(58, 14, bk) * (1 + 0.22 * land);
+  const ringK = ramp(t, 14.3, 14.8, EIO);
+  const ringOut = ramp(t, 14.75, 15.1, EI);
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", fontFamily: "Inter" }}>
@@ -119,8 +131,17 @@ export const Dinheiro: React.FC = () => {
       )}
 
       {/* onda escura e onda clara */}
-      <Wave t={t} amp={darkAmp} widthK={darkW} color="#dcdcdc" playhead={darkAmp * ramp(t, 10.7, 11.0)} glow={glow} />
-      <Wave t={t} amp={lightAmp} widthK={lightW} color="#1a1a1a" playhead={0} glow={0} />
+      <div style={{ position: "absolute", inset: 0, transform: waveTf, transformOrigin: "50% 50%" }}>
+        <Wave t={t} amp={darkAmp} widthK={darkW} color="#dcdcdc" playhead={0} glow={glow} reveal={reveal} />
+        {phOp > 0.01 && (
+          <div style={{ position: "absolute", left: W / 2 - phW / 2, top: H / 2 - phH / 2, width: phW, height: phH, borderRadius: phW, background: "#e8e8e8", opacity: phOp, boxShadow: "0 0 24px rgba(255,255,255,0.35)" }}>
+            {[-1, 1].map((sd) => (
+              <div key={sd} style={{ position: "absolute", left: phW / 2 - 8, top: sd < 0 ? -8 : phH - 8, width: 16, height: 16, borderRadius: 8, background: "#e8e8e8", opacity: ramp(t, 10.8, 11.0) }} />
+            ))}
+          </div>
+        )}
+      </div>
+      <Wave t={Math.min(t, 14.0)} amp={lightAmp} widthK={lightW} color="#1a1a1a" playhead={0} glow={0} />
 
       {/* pausa → colchetes */}
       {pauseOp > 0.01 &&
@@ -139,6 +160,16 @@ export const Dinheiro: React.FC = () => {
             }}
           />
         ))}
+
+      {/* anel de "tempo parado" em volta da pausa */}
+      {ringK > 0 && ringOut < 1 && (
+        <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: 1 - ringOut }}>
+          <g transform={`translate(${W / 2} ${H / 2}) scale(${1 + 0.4 * ringOut}) rotate(-90)`} fill="none" stroke="#141414">
+            <circle r={235} strokeWidth={7} strokeLinecap="round" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - ringK} />
+            <circle r={278} strokeWidth={2} strokeDasharray="2 16" opacity={0.35 * ringK} transform={`rotate(${t * 25})`} />
+          </g>
+        </svg>
+      )}
 
       {/* círculo branco que vira o fundo */}
       {t > 12.6 && t < 13.08 && (
@@ -208,7 +239,15 @@ export const Dinheiro: React.FC = () => {
       <Txt t={t} text="atenção" tin={11.1} tout={12.35} size={150} y={1180} color={fg} />
       <Txt t={t} text="Mudança" tin={13.15} tout={13.95} size={150} y={330} color={fg} />
       <Txt t={t} text="importante" tin={13.3} tout={13.95} size={64} weight={500} y={490} color={fg} />
-      <Txt t={t} text="Pausa" tin={14.2} tout={14.7} size={96} y={940} color={fg} />
+      {t > 14.2 && t < 15.2 && (() => {
+        const k = ramp(t, 14.25, 14.75, EO);
+        const o = ramp(t, 14.75, 15.05, EI);
+        return (
+          <div style={{ position: "absolute", top: 1060, width: W, textAlign: "center", fontWeight: 900, fontSize: 96, lineHeight: 1, color: fg, letterSpacing: `${lerp(-0.14, 0.06, k)}em`, opacity: k * (1 - o), filter: `blur(${(1 - k) * 10 + o * 12}px)`, transform: `translateY(${(1 - k) * 30}px)` }}>
+            Pausa
+          </div>
+        );
+      })()}
       <Txt t={t} text="Resultado" tin={15.05} size={66} weight={500} y={630} color={fg} />
 
       {/* R$ •••• */}

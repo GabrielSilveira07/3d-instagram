@@ -75,15 +75,20 @@ place(6.17, S[5], 0.75)
 # "Sobrou"
 place(7.0, W, 0.25)
 place(7.35, S[2], 0.4, semis=-2)
-# alto-falante
-place(8.15, S[7], 0.35, semis=-5, fade_out=0.55)
-place(8.7, S[6], 0.8)
-for b in (8.9, 9.4, 9.9):
+# moeda acelera o giro e vira alto-falante
+place(7.7, S[7], 0.45, fade_out=0.8)
+place(7.9, S[2], 0.3, semis=4)
+place(8.5, S[6], 0.85)
+place(8.5, W, 0.35, semis=-5)
+for b in (8.95, 9.45, 9.95):
     place(b, S[6], 0.55, semis=-2)
-# mergulho
-place(9.65, S[7], 0.6)
-place(10.66, S[6], 0.7, semis=-3)
-place(10.66, W, 0.4, semis=-4)
+# push-in e órbita: alto-falante vira de lado e vira playhead
+place(9.4, S[7], 0.35, semis=-3)
+place(10.0, W, 0.45, semis=-2)
+place(10.5, S[11], 0.35, fade_out=0.4)
+place(10.55, S[6], 0.5, semis=3)
+for k in range(6):
+    place(10.6 + k * 0.1, TICK, 0.12, pan=(-1) ** k * 0.5, semis=k)
 # pulso da onda
 for k in range(5):
     place(10.95 + k * 0.32, S[6], 0.18, semis=4)
@@ -92,6 +97,8 @@ place(12.3, S[11], 0.55)
 place(13.04, S[6], 0.5, semis=2)
 # pausa
 place(14.0, S[9], 0.7)
+place(14.5, S[6], 0.5, semis=5)
+place(14.3, W, 0.2, semis=6, fade_out=0.5)
 place(14.7, TICK, 0.45)
 place(15.08, TICK, 0.45, semis=-2)
 # pontos de "Resultado"

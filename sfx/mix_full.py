@@ -68,6 +68,7 @@ while pos < N:
     pos += L - xf
 t = np.arange(N) / SR
 mute = np.clip((t - 27.6) / 0.4, 0, 1) * (1 - np.clip((t - 43.8) / 0.6, 0, 1))
+mute = np.maximum(mute, np.clip((t - 50.3) / 0.3, 0, 1) * (1 - np.clip((t - 55.2) / 0.6, 0, 1)))
 bed *= (1 - mute)[:, None] * np.minimum(1, t / 0.8)[:, None]
 fade_end = np.clip((63.0 - t) / 1.2, 0, 1)
 out += 0.3 * bed * fade_end[:, None]
@@ -145,13 +146,27 @@ place(o + 3.76, POP, 0.3, semis=-8)
 place(o + 4.4, RISE, 0.55)
 place(o + 5.4, BOOM, 0.65, semis=-2)
 
-# ---------- S7 (50–56)
+# ---------- S7 (50–56): o vinil toca música (trilha com timbre de toca-discos), agulha e chiado
 o = 50
 place(o + 0.0, WH, 0.35, semis=-4)
-place(o + 0.3, S[2], 0.25, semis=-9)
-place(o + 0.7, POP, 0.22)
-place(o + 0.9, POP, 0.25, semis=2)
-place(o + 2.4, S[2], 0.15, semis=-9)
+place(o + 0.45, TICK, 0.5, semis=-10)  # agulha tocando o disco
+seg = S[1][int(2.0 * SR): int(2.0 * SR) + int(5.0 * SR)].copy()
+hp = butter(2, 120, btype="highpass", fs=SR, output="sos")
+lpv = butter(2, 5500, btype="lowpass", fs=SR, output="sos")
+seg = np.stack([sosfilt(lpv, sosfilt(hp, seg[:, 0])), sosfilt(lpv, sosfilt(hp, seg[:, 1]))], axis=1)
+tt = np.arange(len(seg)) / SR
+seg *= (1 + 0.004 * np.sin(2 * np.pi * 0.55 * tt))[:, None]  # leve wow do prato
+crackle = np.zeros(len(seg))
+idx = rng.integers(0, len(seg), 260)
+crackle[idx] = rng.uniform(-1, 1, 260)
+crackle = sosfilt(butter(2, [1500, 7000], btype="bandpass", fs=SR, output="sos"), crackle)
+seg[:, 0] += 0.9 * crackle
+seg[:, 1] += 0.9 * crackle
+env = np.minimum(1, tt / 0.35) * np.clip((4.85 - tt) / 0.6, 0, 1)
+seg = seg / (np.max(np.abs(seg)) + 1e-9) * env[:, None]
+place(o + 0.5, seg, 0.85)
+place(o + 0.7, POP, 0.2)
+place(o + 0.9, POP, 0.22, semis=2)
 place(o + 4.2, WH, 0.25, semis=-2)
 place(o + 4.4, RISE, 0.5)
 place(o + 5.0, SWELL, 0.55)

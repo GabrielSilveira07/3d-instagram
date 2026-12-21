@@ -4,20 +4,23 @@ import { useThree } from "@react-three/fiber";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer, Bloom, Noise } from "@react-three/postprocessing";
 import { camZAt, EI, EIO, EO, FOV, lerp, lightAt, ramp, rnd } from "./anim";
-import { makeCoinMaterials } from "./coinMaterials";
+import { CoinBody, CoinMats, COIN_THK, makeCoinMats, setCoinOpacity } from "./CoinModel";
 import { Speaker } from "./Speaker";
 
 const N = 16; // 0 = moeda principal
 const FLOOR = -0.9;
 const SC = 0.55; // escala da moeda na pilha
-const THK = 0.14; // espessura base
+const THK = COIN_THK; // espessura base
 const PI = Math.PI;
 
 type CS = { x: number; y: number; z: number; rx: number; ry: number; rz: number; s: number; vis: boolean; op: number };
 
 // Moeda principal: nasce do "o" de "dinheiro", gira, deita, vira base da pilha, levanta e vira alto-falante
-function heroState(t: number, o: { x: number; y: number; r: number }): CS {
-  const st: CS = { x: o.x, y: o.y, z: 0, rx: PI / 2, ry: 0, rz: 0, s: o.r, vis: t >= 1.25 && t < 8.72, op: 1 };
+export const TS = 8.5; // instante em que a moeda vira o alto-falante (girando rápido, de lado)
+const spin = (t: number) => (t > 7.0 ? 2 * PI * (0.5 * (t - 7.0) + 1.1 * Math.pow(t - 7.0, 2.6)) : 0);
+
+export function heroState(t: number, o: { x: number; y: number; r: number }): CS {
+  const st: CS = { x: o.x, y: o.y, z: 0, rx: PI / 2, ry: 0, rz: 0, s: o.r, vis: t >= 1.25 && t < TS, op: 1 };
   if (!st.vis) return st;
   st.op = ramp(t, 1.25, 1.4, EO);
   st.x = lerp(o.x, 0, ramp(t, 1.3, 1.8, EIO));
@@ -30,17 +33,16 @@ function heroState(t: number, o: { x: number; y: number; r: number }): CS {
   st.y = lerp(st.y, FLOOR, kc);
   st.s = lerp(st.s, SC, kc);
   st.x = lerp(st.x, 0, kc);
-  // levanta e gira ("Sobrou")
+  // levanta e gira ("Sobrou"), depois gira cada vez mais rápido, cai e encolhe
   const kf = ramp(t, 7.0, 7.6, EIO);
   st.rx = lerp(st.rx, PI / 2, kf);
   st.y = lerp(st.y, -0.15, kf);
   st.s = lerp(st.s, 0.48, kf);
-  st.ry += ramp(t, 7.0, 8.6, EO) * PI * 4;
-  // cresce e some enquanto o alto-falante entra
-  const km = ramp(t, 8.25, 8.7, EI);
-  st.s *= 1 + km * 1.8;
-  st.y = lerp(st.y, 0, km);
-  st.op *= 1 - ramp(t, 8.35, 8.7, EI);
+  st.ry += spin(t);
+  const kd = ramp(t, 7.7, TS, EI);
+  st.y = lerp(st.y, -0.55, kd);
+  st.s = lerp(st.s, 0.3, kd);
+  if (t >= TS) st.vis = false;
   return st;
 }
 
@@ -76,11 +78,13 @@ function coinState(i: number, t: number): CS {
   return st;
 }
 
-const Coin: React.FC<{ st: CS; geom: THREE.BufferGeometry; mats: THREE.MeshStandardMaterial[] }> = ({ st, geom, mats }) => {
+const Coin: React.FC<{ st: CS; mats: CoinMats }> = ({ st, mats }) => {
   if (!st.vis) return null;
   return (
     <group position={[st.x, st.y, st.z]} rotation={[0, st.ry, st.rz]} scale={st.s}>
-      <mesh geometry={geom} material={mats} rotation={[st.rx, 0, 0]} />
+      <group rotation={[st.rx, 0, 0]}>
+        <CoinBody mats={mats} />
+      </group>
     </group>
   );
 };
@@ -113,27 +117,27 @@ export const Scene: React.FC<{ t: number; o: { x: number; y: number; r: number }
 
   scene.environmentIntensity = 0.45 - 0.2 * lightAt(t);
   camera.fov = FOV;
-  camera.position.set(0, 0, camZAt(t));
-  camera.lookAt(0, 0, 0);
   camera.updateProjectionMatrix();
 
-  const geom = useMemo(() => new THREE.CylinderGeometry(1, 1, THK, 96, 1), []);
-  const mats = useMemo(() => makeCoinMaterials(false), []);
-  const heroMats = useMemo(() => makeCoinMaterials(true), []);
+  const mats = useMemo(() => makeCoinMats(false), []);
+  const heroMats = useMemo(() => makeCoinMats(true), []);
   const shadowTex = useMemo(() => shadowTexture(), []);
 
   const hero = heroState(t, o);
-  heroMats.forEach((m) => (m.opacity = hero.op));
+  setCoinOpacity(heroMats, hero.op);
 
   const tilt = ramp(t, 2.6, 3.3, EIO) * 0.45 * (1 - ramp(t, 7.0, 7.6, EIO));
   const shadowOp = ramp(t, 2.9, 3.3) * (1 - ramp(t, 6.9, 7.4)) * 0.6;
 
   // alto-falante
-  const kin = ramp(t, 8.3, 8.8, EO);
-  const kz = ramp(t, 10.2, 10.7, EI);
-  const spOp = t < 10.72 ? ramp(t, 8.3, 8.6) : 0;
-  const beats = [8.9, 9.4, 9.9];
+  const sp = speakerState(t);
+  const beats = [8.95, 9.45, 9.95];
   const pulse = beats.reduce((a, b) => a + (t > b ? Math.exp(-(t - b) * 9) : 0), 0);
+  // câmera: push-in e órbita em volta do alto-falante enquanto ele vira de lado
+  const push = 1.3 * ramp(t, 9.4, 10.4, EIO) * (1 - ramp(t, 10.5, 11.0, EIO));
+  const R = camZAt(t) - push;
+  camera.position.set(R * Math.sin(sp.orbit), 0, R * Math.cos(sp.orbit));
+  camera.lookAt(0, 0, 0);
 
   return (
     <>
@@ -146,19 +150,17 @@ export const Scene: React.FC<{ t: number; o: { x: number; y: number; r: number }
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial map={shadowTex} transparent opacity={shadowOp} depthWrite={false} />
         </mesh>
-        <Coin st={hero} geom={geom} mats={heroMats} />
+        <Coin st={hero} mats={heroMats} />
         {Array.from({ length: N - 1 }, (_, k) => (
-          <Coin key={k} st={coinState(k + 1, t)} geom={geom} mats={mats} />
+          <Coin key={k} st={coinState(k + 1, t)} mats={mats} />
         ))}
       </group>
 
-      <Speaker
-        op={spOp}
-        scale={lerp(0.55, 0.9, kin) * (1 + kz * 7)}
-        rx={0.1 * Math.sin(t * 1.1)}
-        ry={0.22 * Math.sin(t * 1.4)}
-        pulse={pulse}
-      />
+      {sp.vis && (
+        <group position={[0, sp.y, 0]}>
+          <Speaker op={1} scale={sp.s} sz={sp.sz} rx={0.08 * Math.sin(t * 1.1) * (1 - ramp(t, 9.8, 10.3, EIO))} ry={sp.ry} pulse={pulse} />
+        </group>
+      )}
 
       <EffectComposer>
         <Bloom intensity={0.25 * (1 - lightAt(t))} luminanceThreshold={0.92} luminanceSmoothing={0.1} mipmapBlur />
@@ -168,7 +170,25 @@ export const Scene: React.FC<{ t: number; o: { x: number; y: number; r: number }
   );
 };
 
-export const speakerRadiusPx = (t: number, ppu: number) => {
-  const kin = ramp(t, 8.3, 8.8, EO);
-  return 1.34 * lerp(0.55, 0.9, kin) * ppu;
-};
+const O0 = { x: 0, y: 0, r: 0.1 };
+function speakerState(t: number) {
+  const h0 = heroState(TS - 1e-4, O0);
+  const h1 = heroState(TS - 0.0101, O0);
+  const w0 = (h0.ry - h1.ry) / 0.01; // velocidade angular da moeda na troca
+  const D = 0.8;
+  const target = Math.ceil((h0.ry + (w0 * D) / 3) / (2 * PI)) * 2 * PI;
+  const u = Math.min(1, Math.max(0, (t - TS) / D));
+  let ry = h0.ry + (target - h0.ry) * (1 - Math.pow(1 - u, 3));
+  ry += 0.22 * Math.sin(t * 1.4) * ramp(t, TS + D, TS + 1.4);
+  // vira de lado (vira o playhead) enquanto a câmera orbita
+  const orbit = 0.45 * ramp(t, 9.5, 10.45, EIO);
+  const ke = ramp(t, 9.95, 10.5, EIO);
+  ry += ke * (PI / 2 + orbit);
+  const k = ramp(t, TS, TS + 0.85, EO);
+  const s = lerp(h0.s / 1.34, 0.9, k) * (1 + 0.12 * ke);
+  const y = lerp(h0.y, 0, ramp(t, TS, TS + 0.7, EO));
+  return { ry, s, y, sz: 1 - 0.8 * ke, orbit, vis: t >= TS && t < 10.6 };
+}
+
+export const speakerScale = (t: number) => speakerState(Math.max(t, TS)).s;
+export const cameraOrbit = (t: number) => speakerState(Math.max(t, TS)).orbit;

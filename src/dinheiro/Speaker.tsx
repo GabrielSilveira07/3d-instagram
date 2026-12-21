@@ -2,9 +2,10 @@ import React, { useMemo } from "react";
 import * as THREE from "three";
 
 // Alto-falante procedural: placa, moldura com parafusos, suspensão, cone côncavo e domo central.
-export const Speaker: React.FC<{ op: number; scale: number; rx: number; ry: number; pulse: number }> = ({
+export const Speaker: React.FC<{ op: number; scale: number; sz?: number; rx: number; ry: number; pulse: number }> = ({
   op,
   scale,
+  sz = 1,
   rx,
   ry,
   pulse,
@@ -25,7 +26,7 @@ export const Speaker: React.FC<{ op: number; scale: number; rx: number; ry: numb
   if (op < 0.01) return null;
   const pz = 0.06 * pulse;
   return (
-    <group scale={scale} rotation={[rx, ry, 0]}>
+    <group scale={[scale, scale, scale * sz]} rotation={[rx, ry, 0]}>
       <mesh position={[0, 0, -0.24]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[1.34, 1.34, 0.12, 96]} />
         {mat("#161616", 0.5, 0.45)}
