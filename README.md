@@ -53,5 +53,5 @@ ffmpeg -i sfx/full_raw.wav -af "acompressor=threshold=-24dB:ratio=2.5:attack=8:r
 ffmpeg -i out/blur.mp4 -i sfx/full_music.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k out/final.mp4
 ```
 
-- Só uma cena: `--frames=a-b`. Prévia rápida: `--scale=0.5 --every-nth-frame=2` e sem `mblur.py`.
+- Só uma cena: `--frames=a-b`. Prévia rápida: `--scale=0.5 --crf=28` e sem `mblur.py`.
 - Ícones oficiais: salvar os SVG em `public/icons/` e preencher `file` em `src/full/icons.tsx`.
